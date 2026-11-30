@@ -162,8 +162,7 @@
             "WSL2",
             "Docker Compose",
             "systemd",
-            "Tailscale (sidecars, Serve)",
-            "Stream Deck+"
+            "Tailscale (sidecars, Serve)"
           ]
         }
       ]
@@ -202,7 +201,7 @@
     },
     {
       "id": "interview-bootcamp",
-      "name": "Interview prep (interview-bootcamp + Interview Bootcamp trainer)",
+      "name": "Interview bootcamps (private)",
       "groups": [
         {
           "name": "Frontend",
@@ -239,8 +238,7 @@
             "Claude Code subagents (writer, fact-reviewer)"
           ]
         }
-      ],
-      "link": "work/interview-bootcamp"
+      ]
     },
     {
       "id": "babyloop",

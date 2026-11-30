@@ -144,7 +144,7 @@ Claude Code hooks feed [Uptime](../uptime/) (its own case study) that shows, per
 idle — metadata only: never prompts, responses or file contents.
 
 <details class="more">
-<summary>How Uptime, the tablet and the Stream Deck work</summary>
+<summary>How Uptime and the tablet work</summary>
 
 Agents waiting for me are the real bottleneck, so I made it visible:
 
@@ -152,10 +152,9 @@ Agents waiting for me are the real bottleneck, so I made it visible:
   own task titles. **Never prompts, responses, file contents or full commands.**
 - A small **FastAPI** board turns that into *working / waiting for you / idle* per project, next to the project
   list from Notion and the machine's load. Sensitive projects are scrubbed to ID and status before display.
-- An old **tablet** (iOS 12, ES5-only JavaScript) shows it; one button launches an agent for a project with a
-  prompt taken from Notion — never from text typed on the tablet.
+- An old **tablet** (iOS 12, ES5-only JavaScript) shows it; a waiting agent can get a one-line reply from it, under strict rules
+  (see the Uptime case).
 - In the evening Uptime writes one session-log entry per project from the day's events and commit subjects.
-- A **Stream Deck** on the laptop has one key per project: it reattaches to that project's agent session.
 
 </details>
 
@@ -164,8 +163,6 @@ Agents waiting for me are the real bottleneck, so I made it visible:
 ## What I'd do next
 
 - **Replay** the migration run on this site from its event log — every GO/STOP/PASS in order.
-- **donecheck**: turn the verifier into an open-source tool that checks whether a coding agent actually did what
-  it was asked — with an eval set and published metrics.
 - **Tighten S6/S7**: move remaining containers off root, then make critical CVEs a hard FAIL.
 
 <p class="note">Numbers: {p.policies} policies, {p.checks} checks and {p.procedures} procedures counted from the wiki;

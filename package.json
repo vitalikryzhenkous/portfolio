@@ -7,7 +7,7 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "forbidden": "bash scripts/forbidden.sh",
-    "graph": "node scripts/build-graph.ts",
+    "og:check": "python3 -I scripts/og-fresh.py",
     "test:a11y": "playwright test",
     "cv": "uv run scripts/build-cv.py",
     "og": "uv run scripts/build-og.py"

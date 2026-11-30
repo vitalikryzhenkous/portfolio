@@ -35,28 +35,34 @@ const work = [
     tag: 'Case study',
   },
   {
-    title: 'Agent platform with an independent verifier',
-    text: 'Coding agents change real infrastructure only under written rules; a second agent with a fresh context checks every plan and result.',
+    title: 'Agent platform: risk-tiered pipeline',
+    text: 'Executor, independent verifier, clean-context reviewer; small changes get a lighter check.',
     href: `${base}/work/platform/`,
     tag: 'Case study',
   },
   {
-    title: 'babyloop — a mobile app built with an agent team',
-    text: 'Spec-first pipeline with independent reviewer agents and tests written before code; hooks block shortcuts; every task leaves a metrics row. Private repo, demo on request.',
-    href: `${base}/work/babyloop/`,
-    tag: 'Case study',
+    title: 'prompt-kit',
+    text: 'Starship prompt for bash on Linux/WSL2 and zsh on macOS, with an AI-agent context gauge for Claude Code (context used, tokens left or distance to compact). Open source (MIT), v0.2.0.',
+    href: 'https://github.com/vitalikryzhenkous/prompt-kit',
+    tag: 'Open source ↗',
   },
   {
-    title: 'Uptime — a status board for coding agents',
-    text: 'Hooks show which agent is working or waiting for me and how full its context is; a waiting agent can get a one-line reply from the apps. Private repo, demo on request.',
-    href: `${base}/work/uptime/`,
-    tag: 'Case study',
+    title: 'git-guard',
+    text: 'Shared leak-protection layer for all repos: global git hooks, secret and company-name scanning before every commit.',
+    href: null,
+    tag: 'Tooling',
   },
   {
-    title: 'Interview prep as code',
-    text: 'Agents write a bootcamp for one vacancy and seven gates check it; a trainer with Python in the browser for daily practice. Private repos, demo on request.',
-    href: `${base}/work/interview-bootcamp/`,
-    tag: 'Case study',
+    title: 'job-radar',
+    text: 'Private job scanner for the Polish market: scores postings against my profile and market rates; a test fails the build if personal files are tracked.',
+    href: null,
+    tag: 'Tooling',
+  },
+  {
+    title: 'agent-memory',
+    text: 'Hybrid search (BM25 + embeddings, CLI + MCP) over my agent wiki and repo docs, scored on a 40-question golden set. Result: recall@5 0.39 on the 33 answerable questions against a 0.8 target. A cross-encoder reranker added +0.22 nDCG@5 on my own questions but missed the 3 s CPU budget, and judge agreement was too low (kappa 0.13) to trust the gain. Paused in favour of a curated wiki.',
+    href: null,
+    tag: 'Paused',
   },
   {
     title: 'connectiq-watchface-kit',
@@ -64,13 +70,8 @@ const work = [
     href: 'https://github.com/vitalikryzhenkous/connectiq-watchface-kit',
     tag: 'Open source ↗',
   },
-  {
-    title: 'donecheck',
-    text: 'An independent checker that verifies whether a coding agent did what it was asked. In progress — the repository goes public with its first release.',
-    href: null,
-    tag: 'In progress',
-  },
 ];
+
 ---
 
 <Base
@@ -172,6 +173,9 @@ const work = [
       ))
     }
   </ul>
+  <p class="muted">
+    <em>Also built privately: <a href={`${base}/work/babyloop/`}>babyloop</a> (mobile app built by an agent team) and <a href={`${base}/work/uptime/`}>Uptime</a> (status board for coding agents).</em>
+  </p>
 
   <p class="earlier">
     <strong>Certifications:</strong>
