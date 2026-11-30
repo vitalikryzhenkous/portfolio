@@ -14,7 +14,7 @@ agent-wiki 0493a14 · uptime-board c3198b6 · connectiq-watchface-kit dcc2632
 - [x] every site claim has status + evidence: docs/site-v2-to-v2.1.md (changes) + docs/audit/2026-11-30.md (full tables)
 - [x] reviewer verdict GO recorded (A4 opus, spec "Review" section)
 - [x] STOP 1 approved by Vitalii (2026-11-30)
-- [ ] build green, greps green, links 200, git-guard green
+- [x] build green, greps green, links 200, git-guard green (local; CI pending on PR #41)
 - [x] hooks enabled on the build machine with a non-empty terms.txt before merge (H13/I3 unchanged → must be true at release)
 - [ ] PR open on site-v2.1; STOP 2 "ship" received
 - [ ] live verified after deploy; tag v2.1.0 pushed; CHANGELOG updated
