@@ -4,45 +4,44 @@ import Base from '../layouts/Base.astro';
 
 <Base
   title="How I work — Vitalii Ryzhenko"
-  description="I run coding agents on my own home server under written rules. Risky changes pass an independent verifier and a clean-context reviewer; private data never leaves the tailnet."
+  description="I run coding agents on my own home server under written rules. Risky changes pass an independent verifier and a clean-context reviewer; routine changes get a lighter, scripted check."
   wide
 >
   <h1>How I work</h1>
   <p class="lead">
     I run coding agents on my own home server under written rules. Risky changes pass an independent verifier and a
-    clean-context reviewer; routine changes skip them. Private data never leaves the tailnet.
+    clean-context reviewer; routine changes get a lighter, scripted check. Requests that my LLM router classifies as sensitive are answered by a local model.
   </p>
 
   <h2>The pipeline</h2>
   <ol class="loop">
-    <li><strong>Task.</strong> Notion Uptime Tasks board; I set priority, the supervisor picks the next task.</li>
+    <li><strong>Task.</strong> A Notion task board; I set priority and pick the task of the day; each repo keeps its own queue in CURRENT_STATE.md.</li>
     <li><strong>Rules.</strong> Conventions, permissions (agent alone / asks / human only) and runbooks live in a git wiki; changes via PR.</li>
     <li><strong>Executor.</strong> <code>/make</code>: intent → procedure → plan → change. Model picked per risk tier.</li>
-    <li><strong>Checks.</strong> Risk-tiered: small changes → verify script + CI → auto-merge; system changes → verifier GO/STOP before, PASS/FAIL after, clean-context review before merge.</li>
-    <li><strong>Memory.</strong> Every session logged (metadata only). A weekly job distills decisions/errors into <code>## Rules</code>; agent-memory RAG answers "why".</li>
+    <li><strong>Checks.</strong> Risk-tiered: text changes → CI; code changes → check script + a light verifier; system changes → verifier GO/STOP before, PASS/FAIL after, clean-context review before merge.</li>
+    <li><strong>Memory.</strong> Sessions with commits or PRs are logged to Notion (metadata only). Lessons from errors become rules in my global agent instructions (<code>## Rules</code>); I chose plain wiki search over RAG for now.</li>
   </ol>
 
   <h2>Five rules</h2>
   <ul class="checks">
     <li>A check that cannot run is a failure.</li>
-    <li>Two human gates: spec and merge (merge is automatic when CI + checks pass; I review ~every 5th PR or anything critical).</li>
-    <li>Agents commit to branches; merge, admin, secrets — human only.</li>
-    <li>Hooks log metadata, never prompts or file contents.</li>
-    <li>Nothing is reachable from the internet; all access via Tailscale.</li>
+    <li>Two human gates on system changes: spec and merge.</li>
+    <li>Agents commit to branches; merge, admin and secrets are human-only by rule.</li>
+    <li>Hooks log metadata by default, never prompts or file contents.</li>
+    <li>Nothing is exposed to the internet; remote access only via Tailscale (one documented home-network exception for a tablet).</li>
   </ul>
 
   <h2>What runs today</h2>
   <ul class="checks">
-    <li><strong>Machine:</strong> M920q, WSL2, one tmux session per project (Claude Code). Laptop is a thin client. Phone via SSH + tmux.</li>
-    <li><strong>Control:</strong> Stream Deck+ → own deck-server (session per key).</li>
+    <li><strong>Machine:</strong> A home server (WSL2) runs agents and services; the laptop is a thin client.</li>
     <li><strong>Guard:</strong> git-guard — global git hooks, secret and leak scan on every commit, all repos.</li>
-    <li><strong>Local models:</strong> jev API (OpenAI-compatible router) + Ollama on CPU for sensitive requests.</li>
-    <li><strong>Records:</strong> Notion (what &amp; why), GitHub PRs (how), one JSON line per routed request with a canary test.</li>
-    <li><strong>Backup:</strong> nightly restic to a local disk, restore-tested.</li>
+    <li><strong>Local models:</strong> jev API (OpenAI-compatible router) + Ollama on CPU: a local classifier on every request; sensitive requests are answered locally.</li>
+    <li><strong>Records:</strong> Notion (what &amp; why), GitHub PRs (how), one JSON line per jev run with a canary test.</li>
+    <li><strong>Backup:</strong> nightly restic, integrity-checked; restore tested.</li>
   </ul>
 
   <p class="muted source">
-    The repositories named here are private. The case studies describe the projects that run on this platform.
+    Most repositories named here are private. The case studies describe the projects that run on this platform.
   </p>
 </Base>
 
