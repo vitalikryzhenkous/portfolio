@@ -88,6 +88,7 @@ uptime case: hooks (11 events), reply rules, ES5 + 10 s polling, Notion snapshot
 - **P1 flow engine**: role-based engine (worker / reviewer / product) with a no-LLM tick that drives PRs; phase 6 merged (#7, CI green, 14 parity tests / 412 checks per STATE.md), **no live run of the new engine yet**. Too early for the site.
 - **P2 second machine (build node)**: conventions/machines.md@478539f (build node entry); 28 threads, RTX 3060, own Ollama; roadmap §12: CI projects run there. Would change H11 to "two home machines". Name must stay private.
 - **P3 uptime-board /flow screen**: not found (only a dead `flow()` renderer, web/board.js:443-452). Not a candidate.
+- **v2.2 list**: snapshot refresh (Q9/P4); orphan OG image `public/og/work-interview-bootcamp.png` (page removed in v2; og-fresh WARN).
 - **P4 refresh snapshots**: run `scripts/snapshot.sh` on the home server (needs jev run log) → new numbers in case studies. Needs the server reachable.
 - Side findings (not site): `~/apps/_inventory/facts.md` is missing though ~/apps/CLAUDE.md cites it; flow origin/main STATE.md:132 still says phase 6 `doing`; job-radar card had no link while README of portfolio may describe it (check in B2 grep).
 
