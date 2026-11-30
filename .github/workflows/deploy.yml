@@ -25,6 +25,8 @@ jobs:
         env:
           FORBIDDEN_EXTRA: ${{ secrets.FORBIDDEN_EXTRA }}
         run: bash scripts/forbidden.sh
+      - name: Link previews match og.json (public/og/*.png not older than their entry)
+        run: python3 -I scripts/og-fresh.py
       # gitleaks binary, not gitleaks-action: the action scans "<first>^..<last>" and fails on a root commit.
       - name: Secret scan (full history)
         run: >

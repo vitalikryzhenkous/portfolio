@@ -30,13 +30,13 @@ const work = [
   },
   {
     title: 'Agent platform: risk-tiered pipeline',
-    text: 'Executor, independent verifier, clean-context reviewer, supervisor role; small changes skip heavy review.',
+    text: 'Executor, independent verifier, clean-context reviewer; small changes get a lighter check.',
     href: `${base}/work/platform/`,
     tag: 'Case study',
   },
   {
     title: 'prompt-kit',
-    text: 'Cross-platform Starship prompt with an AI-agent context gauge (tokens left before compact), installed via a Claude Code skill. Open source, v0.2.0.',
+    text: 'Starship prompt for bash on Linux/WSL2 and zsh on macOS, with an AI-agent context gauge for Claude Code (context used, tokens left or distance to compact). Open source (MIT), v0.2.0.',
     href: 'https://github.com/vitalikryzhenkous/prompt-kit',
     tag: 'Open source ↗',
   },
@@ -48,15 +48,15 @@ const work = [
   },
   {
     title: 'job-radar',
-    text: 'Open job scanner for PL/EU developers (Apache-2.0). Privacy-first: stores only the source link and a structured score; job text is deleted after each scan. Source on request.',
+    text: 'Private job scanner for the Polish market: scores postings against my profile and market rates; a test fails the build if personal files are tracked.',
     href: null,
     tag: 'Tooling',
   },
   {
     title: 'agent-memory',
-    text: 'RAG over project logs and Notion, a weekly distill into CLAUDE.md "## Rules", and evals.',
+    text: 'Hybrid search (BM25 + embeddings, CLI + MCP) over my agent wiki and repo docs, scored on a 40-question golden set. Result: recall@5 0.39 on the 33 answerable questions against a 0.8 target. A cross-encoder reranker added +0.22 nDCG@5 on my own questions but missed the 3 s CPU budget, and judge agreement was too low (kappa 0.13) to trust the gain. Paused in favour of a curated wiki.',
     href: null,
-    tag: 'In progress',
+    tag: 'Paused',
   },
   {
     title: 'connectiq-watchface-kit',
@@ -157,7 +157,7 @@ const work = [
     }
   </ul>
   <p class="muted">
-    <em>Also running privately: <a href={`${base}/work/babyloop/`}>babyloop</a> (mobile app built by an agent team) and <a href={`${base}/work/uptime/`}>Uptime</a> (status board for coding agents).</em>
+    <em>Also built privately: <a href={`${base}/work/babyloop/`}>babyloop</a> (mobile app built by an agent team) and <a href={`${base}/work/uptime/`}>Uptime</a> (status board for coding agents).</em>
   </p>
 
   <h2>Certifications</h2>

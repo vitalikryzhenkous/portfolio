@@ -162,8 +162,7 @@
             "WSL2",
             "Docker Compose",
             "systemd",
-            "Tailscale (sidecars, Serve)",
-            "Stream Deck+"
+            "Tailscale (sidecars, Serve)"
           ]
         }
       ]
