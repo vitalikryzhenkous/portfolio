@@ -21,9 +21,9 @@ Previous release notes (site-v2.1): git show cecc0d0:CURRENT_STATE.md.
 - [x] 3 PDFs built from the same data, each exactly 2 pages; cuts logged
 - [x] absent/present string lists green on site and PDFs
 - [x] reviewer verdict GO recorded
-- [ ] build, links, forbidden.sh, git-guard green (local + CI)
-- [ ] PR open on site-v3, not merged; STOP 2 pending
-- [ ] CURRENT_STATE.md: done, left, open questions
+- [x] build, links, forbidden.sh, git-guard green (local + CI)
+- [x] PR open on site-v3, not merged; STOP 2 pending
+- [x] CURRENT_STATE.md: done, left, open questions
 
 ## Progress
 - 2026-12-03: branch created, plan written.
@@ -32,7 +32,7 @@ Previous release notes (site-v2.1): git show cecc0d0:CURRENT_STATE.md.
 - 2026-12-03: steps 4-5 done: reviewer GO; local checks green (a11y 21/21). PDFs: 2 pages each, no cuts.
 
 ## Left
-- PR CI, then STOP 2 ("ship"). After deploy: live checks, tag v3.0.0, CHANGELOG.md.
+- STOP 2 ("ship") for PR #43 (CI green). After deploy: live checks, tag v3.0.0, CHANGELOG.md.
 - Owner after release: publish root-site (scripts/publish-root-site.sh) for the llms.txt change.
 
 ## Open questions
