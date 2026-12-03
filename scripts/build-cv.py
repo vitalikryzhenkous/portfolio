@@ -108,9 +108,14 @@ def build(variant_id: str) -> tuple[Path, int]:
         order = v["groups"] if i == 0 else [g["name"] for g in job["groups"]]
         flow.extend(head)
         for name in order:
-            if name:
-                flow.append(Paragraph(escape(name), st["h4"]))
-            flow.append(bullets(named[name], st["bullet"]))
+            if not name:
+                flow.append(bullets(named[name], st["bullet"]))
+                continue
+            # a group heading must never be the last line of a page: keep it with its first bullet
+            first, rest = named[name][:1], named[name][1:]
+            flow.append(KeepTogether([Paragraph(escape(name), st["h4"]), bullets(first, st["bullet"])]))
+            if rest:
+                flow.append(bullets(rest, st["bullet"]))
     flow.append(Paragraph(f'<b>Earlier</b> — {escape(cv["earlier"])}', st["earlier"]))
 
     # short form: DeepLearning.AI courses by name, Anthropic Academy as a count that links to the list on /cv

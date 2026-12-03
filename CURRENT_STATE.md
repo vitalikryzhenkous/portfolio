@@ -30,6 +30,7 @@ Previous release notes (site-v2.1): git show cecc0d0:CURRENT_STATE.md.
 - 2026-12-03: steps 1-2 done; waiting for STOP 1 (decisions D1-D9 in docs/site-v3-mapping.md).
 - 2026-12-03: step 3 done (content applied; 3 PDFs, 2 pages each, no cuts; build and forbidden.sh pass). Next: step 4 review.
 - 2026-12-03: steps 4-5 done: reviewer GO; local checks green (a11y 21/21). PDFs: 2 pages each, no cuts.
+- 2026-12-03: STOP 2 not given; owner's 11 fixes applied, checks green.
 
 ## Left
 - STOP 2 ("ship") for PR #43 (CI green). After deploy: live checks, tag v3.0.0, CHANGELOG.md.
@@ -37,5 +38,4 @@ Previous release notes (site-v2.1): git show cecc0d0:CURRENT_STATE.md.
 
 ## Open questions
 - Unanswered [?], nothing added: AI skills line beyond "OpenAI API"; Angular version range; extra metrics.
-- /stack meta description still says "at work": change or keep?
 - README.md:23 still describes two PDFs (outside this release).

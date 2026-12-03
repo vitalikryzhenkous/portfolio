@@ -22,7 +22,8 @@
           "RxJS",
           "NgRx",
           "Module Federation",
-          "Web Components; also React"
+          "Web Components",
+          "React (also)"
         ]
       },
       {
@@ -30,7 +31,8 @@
         "items": [
           "C#/.NET",
           "REST APIs",
-          "MS SQL; Node.js and Python/FastAPI in own projects"
+          "MS SQL",
+          "Node.js, Python/FastAPI (own projects)"
         ]
       },
       {

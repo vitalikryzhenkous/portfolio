@@ -112,3 +112,10 @@ Not in this release. No edit.
 | D7 | /work lists case studies only | short "Other projects" list under the cases: the two names with their current home texts |
 | D8 | cut-list wording; memory-leak word order | as written in §4 above |
 | D9 | strings next to the canon: "Senior…" in home meta description; "8+" in root-site/llms.txt | drop "Senior"; 9+ in llms.txt (published separately by the owner) |
+
+## Round 2: owner's changes after review of 2627e73 (they override the rows above)
+- build-cv.py: a group heading is kept together with its first bullet.
+- cv.json headline; memory-leak bullet word order; first L4 bullet puts the methods in brackets.
+- "TypeScript, Angular, .NET" in the home meta, the facts line and the Applied AI summary; Full-Stack summary ends the list with "(also React)"; SDD sentence starts "I practice".
+- "at work" wording removed: stack meta, og.json stack title (image rebuilt), llms.txt. llms.txt also: no "Python" in the brackets, three PDFs, case titles and How I work line as on the site.
+- Quality is two bullets. Skills: "Web Components" / "React (also)" and "MS SQL" / "Node.js, Python/FastAPI (own projects)" are separate items.
