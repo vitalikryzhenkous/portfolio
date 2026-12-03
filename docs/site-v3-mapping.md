@@ -120,3 +120,4 @@ Not in this release. No edit.
 - "at work" wording removed: stack meta, og.json stack title (image rebuilt), llms.txt. llms.txt also: no "Python" in the brackets, three PDFs, case titles and How I work line as on the site.
 - Quality is two bullets. Skills: "Web Components" / "React (also)" and "MS SQL" / "Node.js, Python/FastAPI (own projects)" are separate items.
 - Further owner changes: platform case name on home matches /work; "median close ~1 week"; Backend: "Node.js (supporting services)" and "Python/FastAPI (own projects)".
+- Latest: Frontend skills end "also React"; home platform card starts "Risk-tiered pipeline:"; /stack uses the full platform case name and "What I have worked with professionally"; llms.txt "(TypeScript, Angular, .NET)"; build-cv.py fails when a group heading ends a page.

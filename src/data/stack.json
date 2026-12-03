@@ -23,7 +23,7 @@
           "NgRx",
           "Module Federation",
           "Web Components",
-          "React (also)"
+          "also React"
         ]
       },
       {
@@ -123,7 +123,7 @@
     },
     {
       "id": "platform",
-      "name": "Agent platform",
+      "name": "An agent platform with an independent verifier",
       "line": "Claude Code (skills, subagents, hooks), Bash checks, gitleaks, Docker Compose, Tailscale",
       "link": "work/platform",
       "groups": [

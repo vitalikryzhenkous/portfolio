@@ -10,7 +10,8 @@ Sources: src/data/cv.json (experience, education, languages), src/data/stack.jso
 src/data/profile.json (name, contacts, certifications), src/data/cv-variants.json (headline, summary, order).
 Output: one PDF per variant (Applied AI / FDE, Full-Stack, Frontend), all in public/cv/ (on the site).
 Only email, LinkedIn and city — no phone, no address.
-Prints the page count of each PDF and exits 1 unless every one is exactly 2 pages.
+Prints the page count of each PDF and exits 1 unless every one is exactly 2 pages and no experience
+group heading is the last line of a page.
 """
 
 import json
@@ -69,7 +70,27 @@ def bullets(items: list[str], st: ParagraphStyle) -> ListFlowable:
     )
 
 
-def build(variant_id: str) -> tuple[Path, int]:
+class CvDoc(SimpleDocTemplate):
+    """Collects group headings (style h4) that end a page: the next thing drawn is on another page."""
+
+    def build(self, flowables, **kwargs):
+        self.orphans: list[str] = []
+        self._heading: tuple[int, str] | None = None
+        super().build(flowables, **kwargs)
+        if self._heading:
+            self.orphans.append(self._heading[1])
+
+    def afterFlowable(self, flowable):
+        if self._heading:
+            page, text = self._heading
+            if self.page != page:
+                self.orphans.append(text)
+            self._heading = None
+        if isinstance(flowable, Paragraph) and flowable.style.name == "h4":
+            self._heading = (self.page, flowable.getPlainText())
+
+
+def build(variant_id: str) -> tuple[Path, int, list[str]]:
     cv, stack, profile, variants = load("cv.json"), load("stack.json"), load("profile.json"), load("cv-variants.json")
     v = variants[variant_id]
     st = styles()
@@ -128,20 +149,21 @@ def build(variant_id: str) -> tuple[Path, int]:
     for title, text in (("Education", escape(cv["education"])), ("Certifications", certs), ("Languages", escape(cv["languages"]))):
         flow.append(KeepTogether([Paragraph(title, st["h2"]), Paragraph(text, st["body"])]))
 
-    doc = SimpleDocTemplate(
+    doc = CvDoc(
         str(out), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=15 * mm, bottomMargin=15 * mm,
         title=f'{profile["name"]} — CV', author=profile["name"], subject=v["headline"], creator="", producer="",
     )
     doc.build(flow)
-    return out, doc.page
+    return out, doc.page, doc.orphans
 
 
 if __name__ == "__main__":
     wrong = []
     for vid in ("applied-ai", "full-stack", "frontend"):
-        out, pages = build(vid)
+        out, pages, orphans = build(vid)
         print(f"built {out.relative_to(ROOT)} ({vid}): {pages} pages")
         if pages != 2:
-            wrong.append(vid)
+            wrong.append(f"{vid}: {pages} pages, expected 2")
+        wrong += [f"{vid}: heading '{h}' ends a page" for h in orphans]
     if wrong:
-        sys.exit(f"FAIL: not exactly 2 pages: {', '.join(wrong)}")
+        sys.exit("FAIL: " + "; ".join(wrong))
