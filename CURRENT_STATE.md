@@ -1,32 +1,41 @@
-# CURRENT_STATE — site-v2.1
+# CURRENT_STATE — site-v3
 
-Task: fact-fix release v2 → v2.1 (text/data only). Branch: site-v2.1 (from main 4c72bfc).
-Spec (after A3): docs/site-v2-to-v2.1.md. Log: docs/log/2026-11-30-site-v2.1.md.
-Previous release notes (site-v2): git show 4c72bfc:CURRENT_STATE.md.
+Task: align the site and the CV PDFs to one canon (text/data only; the only visual additions are the
+"Available now" label and a third CV download link). Branch: site-v3 (from main cecc0d0).
+Spec: kept locally, not in the repo. Mapping: docs/site-v3-mapping.md. Log: docs/log/2026-12-03-site-v3.md.
+Previous release notes (site-v2.1): git show cecc0d0:CURRENT_STATE.md.
 
-## Sibling repos at audit start (fetched 2026-11-30, all clean, 0 behind → pull was a no-op)
-jev 3529f0f · prompt-kit ba35a08 · git-guard b25bb7d · job-radar 06e1e0e · agent-memory 95c6803 ·
-flow 0a3a77a on branch phase-6b (origin/main 13d662b; facts taken from origin/main, phase-6b noted) ·
-agent-wiki 0493a14 · uptime-board c3198b6 · connectiq-watchface-kit dcc2632
+## Plan
+1. Inventory (subagent, haiku): refresh docs/INVENTORY.md; list where years, the Creatio period,
+   certifications and skills are rendered; who reads profile.json `learning`. → check: file:line entries spot-checked.
+2. Mapping review (main, sonnet): docs/site-v3-mapping.md. → check: STOP 1, owner approval.
+3. Content (subagent, sonnet): data + index/stack/cv pages; third CV variant; build-cv.py fails unless each
+   PDF is 2 pages. → check: 3 PDFs, page counts printed, cuts logged.
+4. Critical review (clean-context subagent, opus, read-only): dist text + PDF text vs spec. → check: GO/STOP.
+5. Verify (main, sonnet): build, strings, links, forbidden.sh, og-fresh, a11y, git-guard hooks. → check: all green.
+6. Deliver: one PR, not merged; STOP 2 ("ship"); after deploy live checks, tag v3.0.0, CHANGELOG.md.
 
 ## Definition of Done
-- [x] docs/INVENTORY.md refreshed (A1 haiku, 13:3x)
-- [x] every site claim has status + evidence: docs/site-v2-to-v2.1.md (changes) + docs/audit/2026-11-30.md (full tables)
-- [x] reviewer verdict GO recorded (A4 opus, spec "Review" section)
-- [x] STOP 1 approved by Vitalii (2026-11-30)
-- [x] build green, greps green, links 200, git-guard green (local + CI on PR #41)
-- [x] hooks enabled on the build machine with a non-empty terms.txt before merge (H13/I3 unchanged → must be true at release)
-- [x] PR open on site-v2.1 (#41); STOP 2 "ship" received
-- [x] live verified after deploy (run 46433454556); tag v2.1.0 pushed; CHANGELOG updated
-- [x] CURRENT_STATE.md: what was done, what is left, open questions
+- [x] docs/INVENTORY.md refreshed; docs/site-v3-mapping.md exists; STOP 1 approved
+- [x] spec §1–§6 applied, nothing extra; every [?] either answered by the owner or left unchanged and listed
+- [x] 3 PDFs built from the same data, each exactly 2 pages; cuts logged
+- [x] absent/present string lists green on site and PDFs
+- [x] reviewer verdict GO recorded
+- [x] build, links, forbidden.sh, git-guard green (local + CI)
+- [x] PR open on site-v3, not merged; STOP 2 pending
+- [x] CURRENT_STATE.md: done, left, open questions
 
-## Decisions
-- Phase A docs are committed on site-v2.1 too (no commits on main).
+## Progress
+- 2026-12-03: branch created, plan written.
+- 2026-12-03: steps 1-2 done; waiting for STOP 1 (decisions D1-D9 in docs/site-v3-mapping.md).
+- 2026-12-03: step 3 done (content applied; 3 PDFs, 2 pages each, no cuts; build and forbidden.sh pass). Next: step 4 review.
+- 2026-12-03: steps 4-5 done: reviewer GO; local checks green (a11y 21/21). PDFs: 2 pages each, no cuts.
+- 2026-12-03: STOP 2 not given; owner's 11 fixes applied, checks green.
 
-## Progress (2026-11-30)
-- Phase A done: inventory, drift audit (docs/audit/2026-11-30.md), spec (docs/site-v2-to-v2.1.md), review GO, STOP 1 approved.
-- git-guard on the build machine: gitleaks 8.30.1 (hash = home server), terms.txt 54 (owner), global hooksPath on; pytest 26/27 (test isolation bug in git-guard, accepted).
-- B1 applied; B2 local: build 0, strings 27/30 0 failures, links 0 broken + 37/37 external 200, forbidden PASS, og-fresh PASS.
-- Done: PR #41 merged (957ebf1), deploy 46433454556, live checks green, tag v2.1.0, CHANGELOG.md.
-- Open questions: none for v2.1. Follow-ups (git-guard repo): test isolation (test_exclude.py:12), doctor exit code + empty terms, term scan on binaries, exclude-list parity; draft procedures/git-guard-install.md from the log notes (owner approval).
-- v2.2: snapshot refresh; orphan public/og/work-interview-bootcamp.png.
+## Left
+- STOP 2 ("ship") for PR #43 (CI green). After deploy: live checks, tag v3.0.0, CHANGELOG.md.
+- Owner after release: publish root-site (scripts/publish-root-site.sh) for the llms.txt change.
+
+## Open questions
+- Unanswered [?], nothing added: AI skills line beyond "OpenAI API"; Angular version range; extra metrics.
+- README.md:23 still describes two PDFs (outside this release).

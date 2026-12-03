@@ -7,34 +7,33 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const LIVE = new Set(['work/jev', 'work/platform', 'work/babyloop', 'work/uptime', 'how-i-work']);
 ---
 
-<Base title="Stack — Vitalii Ryzhenko" description="Technologies I use at work and in my own projects, with versions where they are pinned.">
+<Base title="Stack — Vitalii Ryzhenko" description="Technologies from my professional experience and my own projects.">
   <h1>Stack</h1>
-  <p>
-    What I work with professionally (from my CV), and what each of my own projects runs on. Versions come from each
-    project's manifest (minimum versions where it uses ranges).
-  </p>
+  <p>What I have worked with professionally (from my CV), and what each of my own projects runs on.</p>
 
-  <h2>At work</h2>
+  <h2>Professional experience</h2>
   <StackBlock heading={false} />
 
   <h2>In my projects</h2>
   {
-    stack.projects.map((p) => (
-      <section class="proj">
-        <h3>
-          {'link' in p && p.link && LIVE.has(p.link) ? (
-            <a href={`${base}/${p.link}/`}>{p.name}</a>
-          ) : 'href' in p && p.href ? (
-            <a href={p.href} rel="noopener">
-              {p.name} ↗
-            </a>
-          ) : (
-            p.name
-          )}
-        </h3>
-        <StackBlock project={p.id} heading={false} />
-      </section>
-    ))
+    stack.projects.map((p) =>
+      'line' in p && p.line ? (
+        <section class="proj">
+          <h3>
+            {'link' in p && p.link && LIVE.has(p.link) ? (
+              <a href={`${base}/${p.link}/`}>{p.name}</a>
+            ) : 'href' in p && p.href ? (
+              <a href={p.href} rel="noopener">
+                {p.name} ↗
+              </a>
+            ) : (
+              p.name
+            )}
+          </h3>
+          <p set:html={p.line.replace(/`([^`]+)`/g, '<code>$1</code>')} />
+        </section>
+      ) : null,
+    )
   }
 </Base>
 

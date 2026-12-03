@@ -44,7 +44,7 @@ if [[ -d dist ]]; then
   declare -A stale=(
     [v1-donecheck]='donecheck'
     [v1-interview-prep]='Interview prep'
-    [v1-years]='9\+ years'
+    [old-years]='8\+ years'
     [v1-title]='Forward Deployed'
   )
   for name in "${!stale[@]}"; do

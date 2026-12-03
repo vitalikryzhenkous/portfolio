@@ -1,7 +1,7 @@
 {
-  "$comment": "Public profile. Work facts are copied from the CV (only what the CV says about employers). Learning plan items approved by the owner on 2026-11-01.",
+  "$comment": "Public profile. Work facts are copied from the CV (only what the CV says about employers).",
   "name": "Vitalii Ryzhenko",
-  "title": "Senior Full-Stack Engineer · Applied AI",
+  "title": "Full-Stack Engineer · Applied AI",
   "roles": [
     "Full-Stack Engineer",
     "Applied AI"
@@ -24,6 +24,11 @@
       "id": "applied-ai",
       "label": "Applied AI",
       "file": "cv/vitalii-ryzhenko-cv-applied-ai-fde.pdf"
+    },
+    {
+      "id": "frontend",
+      "label": "Frontend",
+      "file": "cv/vitalii-ryzhenko-cv-frontend.pdf"
     }
   ],
   "certifications": [
@@ -84,24 +89,6 @@
       "name": "Claude 101",
       "date": "2026-05-13",
       "url": "https://academy.claude.com/badges/d8962c40-6855-4505-851f-3490d0249ec0"
-    }
-  ],
-  "learning": [
-    {
-      "what": "DeepLearning.AI — Evaluating and Improving Agentic Applications",
-      "by": null
-    },
-    {
-      "what": "master.dev — AI Engineering course",
-      "by": null
-    },
-    {
-      "what": "DeepLearning.AI — Machine Learning in Production",
-      "by": null
-    },
-    {
-      "what": "Fine-tuning a 0.5–1.5B classifier for jev (LoRA)",
-      "by": null
     }
   ]
 }

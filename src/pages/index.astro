@@ -17,12 +17,18 @@ const l4 = creatio.groups.find((g) => g.name === 'Customer escalations (L4)')!.i
 // Three AI bullets for the home page (full list on /cv); the PR count lives in the open-source block below.
 const aiShort = [0, 2, 3].map((i) => ai[i]!.replace(/; \d+ merged PRs[^.]*\.?$/, '.').replace(/\.\.$/, '.'));
 // Non-AI bullets for the home page, all from cv.json: code review + tests, bundle split, component migration.
+// Picked by their text, so bullets added to or cut from cv.json do not shift them.
+const pick = (items: string[], start: string) => {
+  const hit = items.find((i) => i.startsWith(start));
+  if (!hit) throw new Error(`home: no bullet starts with "${start}"`);
+  return hit;
+};
 const perf = creatio.groups.find((g) => g.name === 'Front-end performance & architecture')!.items;
-const quality = creatio.groups.find((g) => g.name === 'Quality')!.items[0]!.split('; ');
+const quality = pick(creatio.groups.find((g) => g.name === 'Quality')!.items, 'Raised share of commits').split('; ');
 const engineering = [
   `Reviewed ${quality[2]!.match(/~\d+ pull requests in \d+/)![0]}; ${quality[0]!.replace(/^R/, 'r')}.`,
-  perf[0]!,
-  perf[3]!,
+  pick(perf, 'Led a team refactor'),
+  pick(perf, 'Migrated ~190 UI-library components'),
 ];
 const dl = profile.certifications.filter((c) => c.issuer === 'DeepLearning.AI');
 const academy = profile.certifications.filter((c) => c.issuer === 'Anthropic Academy');
@@ -35,8 +41,8 @@ const work = [
     tag: 'Case study',
   },
   {
-    title: 'Agent platform: risk-tiered pipeline',
-    text: 'Executor, independent verifier, clean-context reviewer; small changes get a lighter check.',
+    title: 'An agent platform with an independent verifier',
+    text: 'Risk-tiered pipeline: executor, independent verifier, clean-context reviewer; small changes get a lighter check.',
     href: `${base}/work/platform/`,
     tag: 'Case study',
   },
@@ -47,28 +53,10 @@ const work = [
     tag: 'Open source ↗',
   },
   {
-    title: 'git-guard',
-    text: 'Shared leak-protection layer for all repos: global git hooks, secret and company-name scanning before every commit.',
-    href: null,
-    tag: 'Tooling',
-  },
-  {
     title: 'job-radar',
     text: 'Private job scanner for the Polish market: scores postings against my profile and market rates; a test fails the build if personal files are tracked.',
     href: null,
     tag: 'Tooling',
-  },
-  {
-    title: 'agent-memory',
-    text: 'Hybrid search (BM25 + embeddings, CLI + MCP) over my agent wiki and repo docs, scored on a 40-question golden set. Result: recall@5 0.39 on the 33 answerable questions against a 0.8 target. A cross-encoder reranker added +0.22 nDCG@5 on my own questions but missed the 3 s CPU budget, and judge agreement was too low (kappa 0.13) to trust the gain. Paused in favour of a curated wiki.',
-    href: null,
-    tag: 'Paused',
-  },
-  {
-    title: 'connectiq-watchface-kit',
-    text: 'Open source: a Claude Code skill, an MCP server with 5 tools and a 10-task benchmark for building Garmin watch faces. A face built with it is live in the Connect IQ Store.',
-    href: 'https://github.com/vitalikryzhenkous/connectiq-watchface-kit',
-    tag: 'Open source ↗',
   },
 ];
 
@@ -76,17 +64,17 @@ const work = [
 
 <Base
   title={`Vitalii Ryzhenko — ${profile.title}`}
-  description="Senior Full-Stack Engineer with 9+ years in TypeScript, Angular/React and .NET/Node. Also builds production LLM features and AI-agent tooling."
+  description="Full-Stack Engineer with 9+ years in TypeScript, Angular and .NET. Also builds production LLM features and AI-agent tooling."
 >
   <section class="hero">
     <h1>{profile.title}</h1>
+    <p class="facts">Available now</p>
     <p class="lead">
-      9+ years building enterprise, healthcare and e-commerce web platforms with TypeScript, Angular/React and .NET/Node.
-      I also ship production LLM features and AI-agent tooling — MCP tools, structured output and agent evals — at Creatio
-      and on my own hardware. Before engineering I worked in B2B sales — large deals and negotiations — so I am at home
-      in front of customers.
+      In my most recent role (Creatio, 2023–2026) I shipped AI-agent features, led L4 customer escalations with deep
+      incident diagnostics, and kept a large Angular platform fast, secure and current. On my own hardware I run a
+      privacy-first LLM router and an agent platform with an independent verifier.
     </p>
-    <p class="facts">9+ yrs · TypeScript/Angular/React · .NET/Node · Remote B2B · Based in Poland (CET) · overlap with EU &amp; US East Coast hours</p>
+    <p class="facts">9+ yrs · TypeScript/Angular · .NET · Remote B2B · Based in Poland (CET) · overlap with EU &amp; US East Coast hours</p>
     <div class="cta">
       <a class="btn btn-primary" href={profile.links.booking} rel="noopener" data-track="book-call:hero">Book a 30-min call</a>
       {
@@ -100,8 +88,8 @@ const work = [
     </div>
   </section>
 
-  <h2>Experience at {creatio.company}</h2>
-  <p class="sub">{creatio.role} · {creatio.period}</p>
+  <h2>Most recent role</h2>
+  <p class="sub">{creatio.company} · {creatio.role} · {creatio.period}</p>
   <h3 class="grp">Engineering: quality &amp; performance</h3>
   <ul class="bullets">
     {engineering.map((t) => <li>{t}</li>)}
@@ -173,20 +161,20 @@ const work = [
       ))
     }
   </ul>
-  <p class="muted">
-    <em>Also built privately: <a href={`${base}/work/babyloop/`}>babyloop</a> (mobile app built by an agent team) and <a href={`${base}/work/uptime/`}>Uptime</a> (status board for coding agents).</em>
-  </p>
-
   <p class="earlier">
-    <strong>Certifications:</strong>
-    {dl.map((c) => <a href={c.url} rel="noopener">{c.issuer}: {c.name}</a>)} · Anthropic Academy ({academy.length} courses:
-    <a href={academy[0]!.url} rel="noopener">Claude Platform 101</a>, MCP, Claude Code, subagents, agent skills).
+    <strong>Certifications:</strong> DeepLearning.AI:{' '}
+    {
+      dl.map((c, i) => (
+        <>
+          {i > 0 ? '; ' : ''}
+          <a href={c.url} rel="noopener">
+            {c.name}
+          </a>
+        </>
+      ))
+    }{' '}
+    · Anthropic Academy: <a href={`${base}/cv/#certifications`}>{academy.length} courses</a>
   </p>
-
-  <h2>Learning next</h2>
-  <ul class="bullets">
-    {profile.learning.map((l) => <li>{l.what}{l.by ? <span class="muted"> — by {l.by}</span> : null}</li>)}
-  </ul>
 
   <h2>Contact</h2>
   <p>
