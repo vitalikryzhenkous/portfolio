@@ -2,16 +2,19 @@
 # requires-python = ">=3.12"
 # dependencies = ["reportlab==5.1.0"]
 # ///
-"""Build both CV PDFs from the same data as the /cv page.
+"""Build the three CV PDFs from the same data as the /cv page.
 
     uv run scripts/build-cv.py
 
 Sources: src/data/cv.json (experience, education, languages), src/data/stack.json (professional skills),
 src/data/profile.json (name, contacts, certifications), src/data/cv-variants.json (headline, summary, order).
-Output: the Applied AI / FDE PDF in public/cv/ (on the site); the Full-Stack PDF in public/cv/ too. Only email, LinkedIn and city — no phone, no address.
+Output: one PDF per variant (Applied AI / FDE, Full-Stack, Frontend), all in public/cv/ (on the site).
+Only email, LinkedIn and city — no phone, no address.
+Prints the page count of each PDF and exits 1 unless every one is exactly 2 pages.
 """
 
 import json
+import sys
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -66,7 +69,7 @@ def bullets(items: list[str], st: ParagraphStyle) -> ListFlowable:
     )
 
 
-def build(variant_id: str) -> Path:
+def build(variant_id: str) -> tuple[Path, int]:
     cv, stack, profile, variants = load("cv.json"), load("stack.json"), load("profile.json"), load("cv-variants.json")
     v = variants[variant_id]
     st = styles()
@@ -110,21 +113,30 @@ def build(variant_id: str) -> Path:
             flow.append(bullets(named[name], st["bullet"]))
     flow.append(Paragraph(f'<b>Earlier</b> — {escape(cv["earlier"])}', st["earlier"]))
 
-    by_issuer: dict[str, list[str]] = {}
-    for c in profile["certifications"]:
-        by_issuer.setdefault(c["issuer"], []).append(c["name"])
-    certs = " · ".join(f"{issuer}: {', '.join(names)}" for issuer, names in by_issuer.items())
-    for title, text in (("Education", cv["education"]), ("Certifications", certs), ("Languages", cv["languages"])):
-        flow.append(KeepTogether([Paragraph(title, st["h2"]), Paragraph(escape(text), st["body"])]))
+    # short form: DeepLearning.AI courses by name, Anthropic Academy as a count that links to the list on /cv
+    dl = "; ".join(c["name"] for c in profile["certifications"] if c["issuer"] == "DeepLearning.AI")
+    academy = sum(c["issuer"] == "Anthropic Academy" for c in profile["certifications"])
+    certs = (
+        f'DeepLearning.AI: {escape(dl)} · Anthropic Academy: '
+        f'<a href="{portfolio.rstrip("/")}/cv/#certifications">{academy} courses</a>'
+    )
+    for title, text in (("Education", escape(cv["education"])), ("Certifications", certs), ("Languages", escape(cv["languages"]))):
+        flow.append(KeepTogether([Paragraph(title, st["h2"]), Paragraph(text, st["body"])]))
 
     doc = SimpleDocTemplate(
         str(out), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=15 * mm, bottomMargin=15 * mm,
         title=f'{profile["name"]} — CV', author=profile["name"], subject=v["headline"], creator="", producer="",
     )
     doc.build(flow)
-    return out
+    return out, doc.page
 
 
 if __name__ == "__main__":
-    for vid in ("applied-ai", "full-stack"):
-        print("built", build(vid).relative_to(ROOT))
+    wrong = []
+    for vid in ("applied-ai", "full-stack", "frontend"):
+        out, pages = build(vid)
+        print(f"built {out.relative_to(ROOT)} ({vid}): {pages} pages")
+        if pages != 2:
+            wrong.append(vid)
+    if wrong:
+        sys.exit(f"FAIL: not exactly 2 pages: {', '.join(wrong)}")

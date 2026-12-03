@@ -1,7 +1,7 @@
 # site-v3 mapping: canon section → file edit
 
-Status: waiting for STOP 1. `D<n>` = a decision the owner must make (table at the end); the edit shown
-with it is the proposal, not applied yet. Line numbers: HEAD cecc0d0.
+Status: STOP 1 approved 2026-12-03: D1, D3-D9 as proposed; D2 changed (both home groups stay).
+Nothing is added for open `[?]` items; the AI line ends at "OpenAI API". Line numbers: HEAD cecc0d0.
 
 ## §1 Facts
 | canon | edit |
@@ -76,7 +76,7 @@ Replace the 6 groups with these. Items are split so that joining with ", " repro
 |---|---|
 | Hero | h1 from profile.title; "9+" stays in the facts line; add "Available now" |
 | Intro | replace the whole `.lead` (:83-88) with the canon paragraph, verbatim |
-| Most recent role | :103-112 → D2 |
+| Most recent role | h2 :103 → "Most recent role"; sub line → company · role · period; keep both groups, 3 engineering + 3 AI bullets (D2). Engineering bullets are picked by their text, not by position, so additions and cuts do not shift them |
 | Open source, In front of customers | keep (L4 list on home grows to 5 bullets and follows cv.json) |
 | Selected work | array: keep jev, Agent platform, prompt-kit, job-radar; delete agent-memory and the "Also built privately" line (:176-178) |
 | git-guard, connectiq-watchface-kit | to /work → D7 |
@@ -100,11 +100,11 @@ Not in this release. No edit.
 - scripts/forbidden.sh does not read PDFs; absent/present strings in PDFs are checked by text extraction.
 - Site-only strings ("Available now", "Most recent role", "Professional experience") are not expected in PDFs.
 
-## Decisions for STOP 1
+## Decisions (STOP 1)
 | id | question | proposal |
 |---|---|---|
 | D1 | forbidden.sh rules | replace `9\+ years` with `8\+ years`; keep the "Forward Deployed" rule (holds with D3) |
-| D2 | home has two groups (3 engineering + 3 AI bullets); canon says "keep 3 bullets" | one section "Most recent role" with the 3 AI bullets; engineering group removed |
+| D2 | home has two groups (3 engineering + 3 AI bullets); canon says "keep 3 bullets" | **owner's choice: both groups under "Most recent role"** |
 | D3 | /cv headline | "Full-Stack Engineer · Applied AI \| Full-Stack TypeScript · .NET \| LLM Features, MCP, Agent Evals" |
 | D4 | How-I-work line: it is a fragment, and "site" has no named place | sentence "I work with spec-driven development (SDD) with coding agents on my own agent harness (skills, hooks, independent verifier)." at the end of the applied-ai summary and the /cv summary |
 | D5 | §6 replacement phrase vs §2 AI line, which has no analytics-agent item | drop the item (§2 wins), phrase not added |

@@ -28,3 +28,4 @@ Previous release notes (site-v2.1): git show cecc0d0:CURRENT_STATE.md.
 ## Progress
 - 2026-12-03: branch created, plan written.
 - 2026-12-03: steps 1-2 done; waiting for STOP 1 (decisions D1-D9 in docs/site-v3-mapping.md).
+- 2026-12-03: step 3 done (content applied; 3 PDFs, 2 pages each, no cuts; build and forbidden.sh pass). Next: step 4 review.

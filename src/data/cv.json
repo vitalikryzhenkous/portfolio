@@ -1,7 +1,7 @@
 {
   "$comment": "HTML version of the Applied AI / FDE CV — text copied from the PDF (2026-11-01). Change the PDF and this file together.",
-  "headline": "Full-Stack Engineer · Applied AI | Full-Stack TypeScript · .NET · Python | LLM Features, MCP, Agent Evals",
-  "summary": "Applied AI engineer with 8+ years of full-stack experience across enterprise, healthcare and e-commerce platforms (TypeScript, Angular/React, .NET/Node). I ship LLM features and AI-agent tooling to production — MCP tools, structured outputs, context engineering and agent evals — and work directly with customers, taking vague problems to production fixes. Before engineering I worked in B2B sales — closing large deals and leading negotiations — so discussing scope, cost and value with customers comes naturally.",
+  "headline": "Full-Stack Engineer · Applied AI | Full-Stack TypeScript · .NET | LLM Features, MCP, Agent Evals",
+  "summary": "Applied AI engineer with 9+ years of full-stack experience across enterprise, healthcare and e-commerce platforms (TypeScript, Angular/React, .NET/Node). I ship LLM features and AI-agent tooling to production — MCP tools, structured outputs, context engineering and agent evals — and work directly with customers, taking vague problems to production fixes. Before engineering I worked in B2B sales — closing large deals and leading negotiations — so discussing scope, cost and value with customers comes naturally. I work with spec-driven development (SDD) with coding agents on my own agent harness (skills, hooks, independent verifier).",
   "experience": [
     {
       "company": "Creatio",
@@ -13,21 +13,23 @@
           "name": "AI & agent tooling",
           "items": [
             "Built MCP tools for an open-source agent integration with the platform, incl. a deterministic nested-filter builder with schema validation that rejects invalid configurations before save; 23 merged PRs to the public clio, clio-knowledge and creatio-ai-app-development-toolkit repositories (as of Nov 2026).",
-            "Replaced the agent's overloaded always-on instructions with a thin router and on-demand guidance via tool descriptions and versioned bundles — cut persistent context ~75% and fit it under the client's truncation limit.",
+            "Replaced the agent's overloaded always-on instructions with a thin router and on-demand guidance via tool descriptions and versioned bundles — cut persistent context ~75% and fit it under the client's truncation limit; wrote a spec per task (SDD) and improved the team's agent skills and commands.",
             "Extended the agent eval suite with end-to-end scenarios that verify the produced result in a real browser (Playwright), with tool whitelists and negative cases.",
             "Delivered LLM-driven generation of analytics widgets in chat (5 widget types): JSON-Schema structured output, response-to-config converters, prompt engineering.",
             "Hardened LLM response handling in the product AI chat with deterministic post-processing and explicit errors — eliminated one defect class (backported to a supported release) and diagnosed another for the owning team.",
             "Embedded web-client mode running the AI assistant inside an Outlook add-in: built its routing and standalone library (own CI, tests), prototyped cookie-less authentication, co-built fault-tolerant session-token refresh. Add-ins for two host apps run on this mode.",
-            "Built an agent-skill orchestrator with ~15 contract tests and a personal agentic workflow (pre-commit root-cause hooks, parallel agent sessions, reusable review/refactoring skills)."
+            "Built an agent-skill orchestrator with ~15 contract tests and a personal agentic workflow (pre-commit root-cause hooks, parallel agent sessions, reusable review/refactoring skills).",
+            "Compared models on the same prompts for token cost and output quality, with tests and evals scored on screenshots and output."
           ]
         },
         {
           "name": "Customer escalations (L4)",
           "items": [
-            "Handled ~175 L4 client escalations (2024–2026): reproduced on clean environments, traced to root cause, delivered a fix, workaround or justified closure; median time to close ~1 week.",
+            "Handled ~175 L4 client escalations (2024–2026): reproduced on clean environments, traced to root cause using logs, CPU/GPU profiling (Windows Performance Analyzer), Grafana, database and web-farm diagnostics, pod logs on AKS clusters across regions and Azure portal metrics, delivered a fix, workaround or justified closure; median time to close ~1 week.",
             "Untangled multi-layer defects (e.g. two bugs in designer and widget masking each other; a four-step metadata failure chain that froze home pages) and backported fixes to supported release lines.",
             "~40% closed without product changes: separated product defects from configuration, environment and cross-team issues, with evidence for the owning team or clear guidance for the customer.",
-            "Coordinated delivery across several teams: prepared task lists for dependent teams and drove the cross-team communication."
+            "Debugged in customer environments, adapted the product to customer requirements within incidents and delivered changes through the cloud team in maintenance windows.",
+            "Traced slow loading for customers in Australia to the location of the CDN serving the platform's static resources; identified memory leaks in backend services owned by other teams."
           ]
         },
         {
@@ -36,22 +38,25 @@
             "Led a team refactor splitting the monolithic analytics-widget library into a shared core and 6–7 lazy-loaded modules, removing chart code from the initial bundle (~0.5 MB, ~5% of always-loaded chunks).",
             "Moved a heavy code editor out of the initial bundle into a lazy-loaded library with its own CI, Storybook and tests.",
             "Parallelized web-client startup and added page-load telemetry; added a feature-flagged module-loading cache; backported background-tab load acceleration to two release lines.",
-            "Migrated ~190 UI-library components to a new reuse strategy in ~2 weeks; removed redundant change-detection work and duplicate HTTP calls."
+            "Migrated ~190 UI-library components to a new reuse strategy in ~2 weeks; removed redundant change-detection work and duplicate HTTP calls.",
+            "Migrated Angular and Angular Material across multiple major versions; rewrote components to standalone, signals and the new control flow; coordinated the rollout across product domains: ran other teams' test products and packages, triaged and handed off the defects.",
+            "Found and fixed memory leaks from RxJS subscriptions that were never unsubscribed and request races: compared heap snapshots in Chrome DevTools, traced which objects kept references alive, and added proper teardown."
           ]
         },
         {
-          "name": "Product features",
+          "name": "Platform & product",
           "items": [
             "Built analytics widgets and settings (metrics, calculated metrics, pivot tables); reduced database load from analytics queries; added pivot-table support and CLI delivery to the dashboard migrator.",
             "Owned technical research for WhatsApp Business template management via Twilio (two UI prototypes, architecture decision record); implemented the template lifecycle in a decoupled module with ~50 unit tests.",
             "Implemented WCAG accessibility (screen-reader announcements, focus management, keyboard indicators) and localization into dozens of languages.",
-            "Published the developer SDK npm package with automated dependency-integrity checks; remediated dependency and container-image vulnerabilities."
+            "Published the developer SDK npm package with automated dependency-integrity checks; remediated dependency and container-image vulnerabilities found by Black Duck.",
+            "Built and maintained the 7.x → 8.x dashboard schema migrator; maintained modules for external developers."
           ]
         },
         {
           "name": "Quality",
           "items": [
-            "Raised share of commits with tests from 27% to 53% and added ~1K test cases; wrote Playwright E2E specs and ~13 test-framework SDK modules; reviewed ~185 pull requests in 2026."
+            "Raised share of commits with tests from 27% to 53% and added ~1K test cases; wrote Playwright E2E specs and ~13 test-framework SDK modules; reviewed ~185 pull requests in 2026; migrated Protractor tests to Playwright; maintained Jenkins pipelines (build, test, scan and deploy steps) and SQL deployment scripts (Python); researched WCAG and introduced linters and standards company-wide."
           ]
         }
       ]
@@ -60,13 +65,14 @@
       "company": "DataArt",
       "role": "Senior Software Engineer",
       "period": "2019 – 2023",
+      "context": "US clients · cross-functional distributed teams · regular client calls",
       "groups": [
         {
           "name": "",
           "items": [
-            "A US benefits-tech startup (insurance benefits management): built the product's web application with React and Redux.",
-            "E-commerce platform: front-end development with Angular, NgRx and Bootstrap; E2E tests with Cypress; CI/CD with Jenkins and Azure.",
-            "A US telehealth provider: built a proof of concept on AWS and supported a webOS IoT device connecting patients and doctors — real-time health metrics, live patient communication and multi-doctor consultations."
+            "US benefits-tech startup (~1 yr): built the web app from scratch with React, Redux and Redux-Saga: benefits screens, enrollment pages and admin settings management, with tests.",
+            "E-commerce platform (2 yrs): reworked the UI with Angular and NgRx, implemented WCAG accessibility, improved page performance and expanded test coverage (Cypress E2E); CI/CD on Jenkins.",
+            "US telehealth provider: built a proof of concept on AWS (IoT Core, Lambda, S3) and extended an existing webOS device app connecting patients and doctors with real-time health metrics."
           ]
         }
       ]

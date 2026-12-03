@@ -6,76 +6,58 @@
       {
         "name": "AI & LLM",
         "items": [
-          "Claude Code (skills, hooks, sub-agents, CLAUDE.md, MCP servers)",
-          "Model Context Protocol (tool design, contracts, E2E testing)",
-          "LLM coding agents (skills, hooks, sub-agents, parallel sessions)",
-          "Structured output via JSON Schema",
-          "Prompt & context engineering",
-          "Agent eval scenarios and A/B runs",
-          "OpenAI API integration and an analytics agent in production at Creatio"
+          "MCP tools (design, contracts, E2E tests)",
+          "structured outputs (JSON Schema)",
+          "agent evals",
+          "context engineering",
+          "Claude Code (skills, hooks, sub-agents)",
+          "OpenAI API"
         ]
       },
       {
         "name": "Frontend",
         "items": [
           "TypeScript",
-          "Angular — 8+ years (DI, router, lazy modules, change detection)",
+          "Angular (signals, standalone)",
           "RxJS",
           "NgRx",
-          "React",
-          "Redux",
-          "Angular Material/CDK",
-          "AG Grid",
-          "Chart.js",
-          "Web Components",
-          "Storybook",
-          "SCSS",
-          "Bootstrap"
+          "Module Federation",
+          "Web Components; also React"
         ]
       },
       {
-        "name": "Backend & Data",
+        "name": "Backend",
         "items": [
           "C#/.NET",
-          "Node.js",
-          "Python",
           "REST APIs",
-          "MS SQL",
-          "PostgreSQL"
+          "MS SQL; Node.js and Python/FastAPI in own projects"
         ]
       },
       {
-        "name": "Build & Delivery",
+        "name": "Delivery",
         "items": [
-          "Nx monorepo",
-          "Webpack/Module Federation",
           "Jenkins",
-          "GitLab CI",
+          "GitHub Actions",
           "Docker",
-          "AWS",
-          "Azure",
-          "SonarQube",
-          "Feature flags",
-          "Release-line backporting"
+          "Nx monorepo",
+          "release-line backporting"
         ]
       },
       {
         "name": "Testing",
         "items": [
-          "Jest + TestBed",
-          "Playwright (page objects, test-framework SDK)",
-          "NUnit",
-          "Cypress",
-          "sitespeed.io"
+          "Playwright (E2E, agent eval runs)",
+          "Jest",
+          "NUnit"
         ]
       },
       {
-        "name": "Practices",
+        "name": "Diagnostics",
         "items": [
-          "WCAG/ARIA accessibility",
-          "i18n",
-          "L4 production support",
-          "ADRs and technical documentation"
+          "performance profiling (CPU/GPU, heap snapshots)",
+          "Grafana",
+          "SQL",
+          "dependency and image scanning (Black Duck)"
         ]
       }
     ]
@@ -84,6 +66,7 @@
     {
       "id": "jev",
       "name": "jev",
+      "line": "Python (FastAPI), Ollama, Claude via `claude -p`, Next.js, preregistered evals",
       "link": "work/jev",
       "groups": [
         {
@@ -138,6 +121,7 @@
     {
       "id": "platform",
       "name": "Agent platform",
+      "line": "Claude Code (skills, subagents, hooks), Bash checks, gitleaks, Docker Compose, Tailscale",
       "link": "work/platform",
       "groups": [
         {
@@ -243,6 +227,7 @@
     {
       "id": "babyloop",
       "name": "babyloop",
+      "line": "React Native (Expo) mobile app, built end-to-end with an agent team under my specs and review",
       "groups": [
         {
           "name": "Mobile",
@@ -279,6 +264,7 @@
     {
       "id": "watchface",
       "name": "connectiq-watchface-kit",
+      "line": "Garmin Connect IQ (Monkey C), Python, MCP server, Claude Code skill",
       "href": "https://github.com/vitalikryzhenkous/connectiq-watchface-kit",
       "groups": [
         {
