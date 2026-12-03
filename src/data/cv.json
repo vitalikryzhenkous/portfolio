@@ -25,7 +25,7 @@
         {
           "name": "Customer escalations (L4)",
           "items": [
-            "Handled ~175 L4 client escalations (2024–2026): reproduced on clean environments, traced to root cause (logs, CPU/GPU profiling with Windows Performance Analyzer, Grafana, database and web-farm diagnostics, AKS pod logs across regions, Azure portal metrics), delivered a fix, workaround or justified closure; median time to close ~1 week.",
+            "Handled ~175 L4 client escalations (2024–2026): reproduced on clean environments, traced to root cause (logs, CPU/GPU profiling with Windows Performance Analyzer, Grafana, database and web-farm diagnostics, AKS pod logs across regions, Azure portal metrics), delivered a fix, workaround or justified closure; median close ~1 week.",
             "Untangled multi-layer defects (e.g. two bugs in designer and widget masking each other; a four-step metadata failure chain that froze home pages) and backported fixes to supported release lines.",
             "~40% closed without product changes: separated product defects from configuration, environment and cross-team issues, with evidence for the owning team or clear guidance for the customer.",
             "Debugged in customer environments, adapted the product to customer requirements within incidents and delivered changes through the cloud team in maintenance windows.",

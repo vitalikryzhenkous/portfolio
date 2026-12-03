@@ -119,3 +119,4 @@ Not in this release. No edit.
 - "TypeScript, Angular, .NET" in the home meta, the facts line and the Applied AI summary; Full-Stack summary ends the list with "(also React)"; SDD sentence starts "I practice".
 - "at work" wording removed: stack meta, og.json stack title (image rebuilt), llms.txt. llms.txt also: no "Python" in the brackets, three PDFs, case titles and How I work line as on the site.
 - Quality is two bullets. Skills: "Web Components" / "React (also)" and "MS SQL" / "Node.js, Python/FastAPI (own projects)" are separate items.
+- Further owner changes: platform case name on home matches /work; "median close ~1 week"; Backend: "Node.js (supporting services)" and "Python/FastAPI (own projects)".
