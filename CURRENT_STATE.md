@@ -16,11 +16,11 @@ Previous release notes (site-v2.1): git show cecc0d0:CURRENT_STATE.md.
 6. Deliver: one PR, not merged; STOP 2 ("ship"); after deploy live checks, tag v3.0.0, CHANGELOG.md.
 
 ## Definition of Done
-- [ ] docs/INVENTORY.md refreshed; docs/site-v3-mapping.md exists; STOP 1 approved
-- [ ] spec §1–§6 applied, nothing extra; every [?] either answered by the owner or left unchanged and listed
-- [ ] 3 PDFs built from the same data, each exactly 2 pages; cuts logged
-- [ ] absent/present string lists green on site and PDFs
-- [ ] reviewer verdict GO recorded
+- [x] docs/INVENTORY.md refreshed; docs/site-v3-mapping.md exists; STOP 1 approved
+- [x] spec §1–§6 applied, nothing extra; every [?] either answered by the owner or left unchanged and listed
+- [x] 3 PDFs built from the same data, each exactly 2 pages; cuts logged
+- [x] absent/present string lists green on site and PDFs
+- [x] reviewer verdict GO recorded
 - [ ] build, links, forbidden.sh, git-guard green (local + CI)
 - [ ] PR open on site-v3, not merged; STOP 2 pending
 - [ ] CURRENT_STATE.md: done, left, open questions
@@ -29,3 +29,13 @@ Previous release notes (site-v2.1): git show cecc0d0:CURRENT_STATE.md.
 - 2026-12-03: branch created, plan written.
 - 2026-12-03: steps 1-2 done; waiting for STOP 1 (decisions D1-D9 in docs/site-v3-mapping.md).
 - 2026-12-03: step 3 done (content applied; 3 PDFs, 2 pages each, no cuts; build and forbidden.sh pass). Next: step 4 review.
+- 2026-12-03: steps 4-5 done: reviewer GO; local checks green (a11y 21/21). PDFs: 2 pages each, no cuts.
+
+## Left
+- PR CI, then STOP 2 ("ship"). After deploy: live checks, tag v3.0.0, CHANGELOG.md.
+- Owner after release: publish root-site (scripts/publish-root-site.sh) for the llms.txt change.
+
+## Open questions
+- Unanswered [?], nothing added: AI skills line beyond "OpenAI API"; Angular version range; extra metrics.
+- /stack meta description still says "at work": change or keep?
+- README.md:23 still describes two PDFs (outside this release).
