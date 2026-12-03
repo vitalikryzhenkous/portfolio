@@ -1,7 +1,7 @@
 # CURRENT_STATE — site-v3
 
 Task: align the site and the CV PDFs to one canon (text/data only; the only visual additions are the
-"Available now" label and a third CV download link). Branch: site-v3 (from main cecc0d0).
+"Available now" label and a third CV download link). Branch: site-v3 (from main cecc0d0). **Released: v3.0.0.**
 Spec: kept locally, not in the repo. Mapping: docs/site-v3-mapping.md. Log: docs/log/2026-12-03-site-v3.md.
 Previous release notes (site-v2.1): git show cecc0d0:CURRENT_STATE.md.
 
@@ -31,11 +31,12 @@ Previous release notes (site-v2.1): git show cecc0d0:CURRENT_STATE.md.
 - 2026-12-03: step 3 done (content applied; 3 PDFs, 2 pages each, no cuts; build and forbidden.sh pass). Next: step 4 review.
 - 2026-12-03: steps 4-5 done: reviewer GO; local checks green (a11y 21/21). PDFs: 2 pages each, no cuts.
 - 2026-12-03: STOP 2 not given; owner's 11 fixes applied, checks green.
+- 2026-12-03: "ship"; PR #43 merged (c859bff), deploy 47141975417, live checks green, tag v3.0.0, CHANGELOG.md.
 
 ## Left
-- STOP 2 ("ship") for PR #43 (CI green). After deploy: live checks, tag v3.0.0, CHANGELOG.md.
-- Owner after release: publish root-site (scripts/publish-root-site.sh) for the llms.txt change.
+- Owner: publish root-site (bash scripts/publish-root-site.sh --push) for the llms.txt change.
 
 ## Open questions
 - Unanswered [?], nothing added: AI skills line beyond "OpenAI API"; Angular version range; extra metrics.
-- README.md:23 still describes two PDFs (outside this release).
+- README.md:23 still describes two PDFs.
+- Missing spaces around separators in the contact rows and before "GoatCounter" in the footer.
