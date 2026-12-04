@@ -1,66 +1,1271 @@
 ---
 import Base from '../layouts/Base.astro';
+import profile from '../data/profile.json';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// Numbers: inventory snapshot 2026-12-04 13:40 UTC (counted by script from GitHub and the agent repos).
+// Each value is listed with its source and command in the PR that introduced this page.
+const hero = [
+  { value: '180', label: 'pull requests merged in 3 repositories' },
+  { value: '91%', label: 'CI green on agent branches (73 of 80)' },
+  { value: '37', label: 'decisions escalated to me, not guessed' },
+];
+
+type Who = 'me' | 'script' | 'agent';
+const steps: { title: string; who: Who; chip: string; icon: string; what: string; stop: string }[] = [
+  {
+    title: 'Spec',
+    who: 'me',
+    chip: 'Me',
+    icon: 'me',
+    what: 'I write a spec for the feature. It is cut into small tasks, each with a definition of done, and they go into a queue.',
+    stop: 'Nothing starts without a task I put in the queue.',
+  },
+  {
+    title: 'Timer',
+    who: 'script',
+    chip: 'Script',
+    icon: 'clock',
+    what: 'Every two minutes a small script looks at the queue and at what is already running, then starts the right agent. It is plain code: no AI decides what happens next.',
+    stop: 'Limits on how many agents may start per hour and per day. If its own log is unreadable, it starts nothing.',
+  },
+  {
+    title: 'Builder',
+    who: 'agent',
+    chip: 'AI agent · Sonnet',
+    icon: 'robot',
+    what: 'An AI agent takes one task, writes the code and tests in its own copy of the project, and opens a pull request with its plan.',
+    stop: 'It must pass a check script before the pull request opens. After three failures in a row it stops and asks me.',
+  },
+  {
+    title: 'Tests',
+    who: 'script',
+    chip: 'Script',
+    icon: 'check',
+    what: 'Automated tests and code checks run on my own machines.',
+    stop: 'Failed tests send the task back to the builder.',
+  },
+  {
+    title: 'Reviewer',
+    who: 'agent',
+    chip: 'AI agent · Opus',
+    icon: 'robot',
+    what: 'A second AI agent, with no memory of how the code was written, compares the change with the definition of done: approve or send back.',
+    stop: 'It cannot commit, push or merge: it reads and leaves a verdict. After three rounds of changes the task comes to me.',
+  },
+  {
+    title: 'Product check',
+    who: 'agent',
+    chip: 'AI agent · Opus',
+    icon: 'robot',
+    what: 'A third agent checks the change against what the product promises its users. It runs only when the project rule says the change needs it.',
+    stop: 'A mismatch becomes a question for me, not a silent fix.',
+  },
+  {
+    title: 'Merge',
+    who: 'me',
+    chip: 'Me',
+    icon: 'me',
+    what: 'I read the result and merge the code. Changes that touch only documentation and logs can be merged by the timer script, when that switch is on.',
+    stop: 'No agent has permission to merge.',
+  },
+];
+
+// [step index, message, tone]
+const scenarios: { name: string; seq: [number, string, 'info' | 'ok' | 'back' | 'stop'][] }[] = [
+  {
+    name: 'Everything passes',
+    seq: [
+      [0, 'I write the spec. Tasks go into the queue.', 'info'],
+      [1, 'The timer sees a free slot and starts the builder.', 'info'],
+      [2, 'The builder writes code and tests, then opens a pull request.', 'info'],
+      [3, 'Tests pass.', 'ok'],
+      [4, 'The reviewer compares the change with the definition of done: approved.', 'ok'],
+      [5, 'The change is visible to users, so the product agent checks it: fine.', 'ok'],
+      [6, 'I get a phone alert, read the result and merge.', 'ok'],
+    ],
+  },
+  {
+    name: 'Reviewer sends it back',
+    seq: [
+      [0, 'I write the spec. Tasks go into the queue.', 'info'],
+      [1, 'The timer starts the builder.', 'info'],
+      [2, 'The builder opens a pull request.', 'info'],
+      [3, 'Tests pass.', 'ok'],
+      [4, 'The reviewer finds a missed requirement: sent back.', 'back'],
+      [1, 'The timer sees the verdict and starts the builder again.', 'info'],
+      [2, 'The builder fixes the issue in the same pull request.', 'info'],
+      [3, 'Tests pass.', 'ok'],
+      [4, 'Second review: approved.', 'ok'],
+      [6, 'I read the result and merge.', 'ok'],
+    ],
+  },
+  {
+    name: 'Builder gets stuck',
+    seq: [
+      [0, 'I write the spec. Tasks go into the queue.', 'info'],
+      [1, 'The timer starts the builder.', 'info'],
+      [2, 'The builder writes the code and runs its check script.', 'info'],
+      [2, 'The check script fails. First attempt.', 'back'],
+      [2, 'The builder tries another fix.', 'info'],
+      [2, 'The check script fails again. Second attempt.', 'back'],
+      [2, 'Third failure in a row. The builder stops, writes down what it tried, and asks me. Nothing is merged.', 'stop'],
+    ],
+  },
+];
+
+const matrix: { action: string; cells: ('yes' | 'no' | 'asks' | 'switch')[] }[] = [
+  { action: 'Write code', cells: ['yes', 'no', 'yes', 'no'] },
+  { action: 'Open a pull request', cells: ['yes', 'no', 'yes', 'no'] },
+  { action: 'Approve or send back', cells: ['yes', 'no', 'no', 'yes'] },
+  { action: 'Merge code', cells: ['yes', 'no', 'no', 'no'] },
+  { action: 'Merge docs-only changes', cells: ['yes', 'switch', 'no', 'no'] },
+  { action: 'Weaken checks, delete tests, change agent rules or limits', cells: ['yes', 'no', 'no', 'no'] },
+  { action: 'Decide on architecture, data, money, access', cells: ['yes', 'no', 'asks', 'no'] },
+];
+const cellText = { yes: 'Yes', no: 'No', asks: 'Asks me', switch: 'If switched on' };
+
+const versions = [
+  {
+    id: 'v1',
+    when: 'Nov 1',
+    name: 'v1 · Procedures and a verifier',
+    does: 'An executor agent changes infrastructure only by written procedures. An independent verifier gives GO or STOP before and PASS or FAIL after.',
+    limit: 'Built for risky one-off changes. Too heavy for everyday product work, and I had to start every run myself.',
+    next: 'Risk tiers: light checks for small changes, the full cycle only for system changes.',
+    tiles: [
+      { v: '10', l: 'security policies, each enforced by a check or a review' },
+      { v: '4 → 19', l: 'written procedures since the first run' },
+      { v: '6 → 8', l: 'automated checks since the first run' },
+    ],
+  },
+  {
+    id: 'v2',
+    when: 'Nov 17',
+    name: 'v2 · Timer with three agents',
+    does: 'A timer starts builder, reviewer and product agents on a live product. Escalations go to GitHub issues.',
+    limit: 'Waiting for me became the bottleneck: a median of 82.5 minutes per wait in a three-day sample. The logic lived inside one project as an 866-line script.',
+    next: 'A rewrite as a standalone engine, with an alert when nothing moves (in progress).',
+    tiles: [
+      { v: '174', l: 'pull requests merged on the first project' },
+      { v: '59', l: 'of them opened by the builder agent' },
+      { v: '38', l: 'issues escalated to me' },
+    ],
+  },
+  {
+    id: 'v3',
+    when: 'Nov 26 → now',
+    name: 'v3 · Standalone engine',
+    does: 'Installs into a repository with a few commands. Roles are data that a project can override. Permissions per role. A record for every run.',
+    limit: 'The first supervised run on a second project still needed 6 to 8 manual actions per task.',
+    next: 'Switch the first project over, then test the reviewer on planted defects.',
+    tiles: [
+      { v: '8 of 13', l: 'build phases done' },
+      { v: '19', l: 'failures logged during the rewrite' },
+      { v: '2', l: 'pull requests merged in the first supervised run' },
+    ],
+  },
+];
+
+const failures = [
+  { n: 7, when: 'Nov 8–9', what: 'first live runs' },
+  { n: 12, when: 'Nov 26–29', what: 'engine rewrite' },
+  { n: 7, when: 'Dec 1–3', what: 'second project' },
+];
+const failMax = Math.max(...failures.map((f) => f.n));
+
+const rulebook = [
+  { label: 'Written procedures', from: 4, to: 19 },
+  { label: 'Automated checks', from: 6, to: 8 },
+  { label: 'Rulebook commits', from: 40, to: 158 },
+];
 ---
 
 <Base
   title="How I work — Vitalii Ryzhenko"
-  description="I run coding agents on my own home server under written rules. Risky changes pass an independent verifier and a clean-context reviewer; routine changes get a lighter, scripted check."
+  description="Scripts decide what runs, AI agents do the work, I decide what ships. How my coding-agent system is built, governed and measured."
   wide
 >
-  <h1>How I work</h1>
-  <p class="lead">
-    I run coding agents on my own home server under written rules. Risky changes pass an independent verifier and a
-    clean-context reviewer; routine changes get a lighter, scripted check. Requests that my LLM router classifies as sensitive are answered by a local model.
-  </p>
+  <!-- One icon set, one stroke style. Referenced with <use>; every use is aria-hidden. -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></symbol>
+    <symbol id="i-robot" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="2"></rect><path d="M12 8V5"></path><circle cx="12" cy="4" r="1"></circle><circle cx="9.5" cy="13" r="1"></circle><circle cx="14.5" cy="13" r="1"></circle><path d="M9.5 16.5h5M3 12v3M21 12v3"></path></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 12l3 3 5-6"></path></symbol>
+    <symbol id="i-computer" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"></path><path d="M14 3v5h5M10 13h6M10 17h6"></path></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></symbol>
+  </svg>
 
-  <h2>The pipeline</h2>
-  <ol class="loop">
-    <li><strong>Task.</strong> A Notion task board; I set priority and pick the task of the day; each repo keeps its own queue in CURRENT_STATE.md.</li>
-    <li><strong>Rules.</strong> Conventions, permissions (agent alone / asks / human only) and runbooks live in a git wiki; changes via PR.</li>
-    <li><strong>Executor.</strong> <code>/make</code>: intent → procedure → plan → change. Model picked per risk tier.</li>
-    <li><strong>Checks.</strong> Risk-tiered: text changes → CI; code changes → check script + a light verifier; system changes → verifier GO/STOP before, PASS/FAIL after, clean-context review before merge.</li>
-    <li><strong>Memory.</strong> Sessions with commits or PRs are logged to Notion (metadata only). Lessons from errors become rules in my global agent instructions (<code>## Rules</code>); I chose plain wiki search over RAG for now.</li>
-  </ol>
+  <header class="hero">
+    <h1>Scripts decide what runs. Agents do the work. I decide what ships.</h1>
+    <p class="lead">I run coding agents as an engineering system. Every failure is logged, and most become a rule, a check or a fix.</p>
+    <ul class="facts">
+      {
+        hero.map((f) => (
+          <li>
+            <span class="fv">{f.value}</span>
+            <span class="fl">{f.label}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="muted small">Snapshot 2026-12-04, all time (the first agent pull requests are from mid-November). Counted by script from GitHub.</p>
+  </header>
 
-  <h2>Five rules</h2>
-  <ul class="checks">
-    <li>A check that cannot run is a failure.</li>
-    <li>Two human gates on system changes: spec and merge.</li>
-    <li>Agents commit to branches; merge, admin and secrets are human-only by rule.</li>
-    <li>Hooks log metadata by default, never prompts or file contents.</li>
-    <li>Nothing is exposed to the internet; remote access only via Tailscale (one documented home-network exception for a tablet).</li>
-  </ul>
+  <!-- 1 · One task -->
+  <section class="sec" aria-labelledby="h-task" data-onetask>
+    <span class="lvl">1 · One task</span>
+    <h2 id="h-task">From task to merge in seven steps</h2>
+    <p class="muted">I describe what to build. A timer hands the work to AI agents one step at a time. I approve the result.<span class="js-only" hidden> Select a step, or run a whole task.</span></p>
+    <ul class="legend" aria-label="Legend">
+      <li><svg class="ic" aria-hidden="true"><use href="#i-me"></use></svg> Me</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg> Script: plain code, no AI</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-robot"></use></svg> AI agent: a Claude Code session</li>
+    </ul>
 
-  <h2>What runs today</h2>
-  <ul class="checks">
-    <li><strong>Machine:</strong> A home server (WSL2) runs agents and services; the laptop is a thin client.</li>
-    <li><strong>Guard:</strong> git-guard — global git hooks, secret and leak scan on every commit, all repos.</li>
-    <li><strong>Local models:</strong> jev API (OpenAI-compatible router) + Ollama on CPU: a local classifier on every request; sensitive requests are answered locally.</li>
-    <li><strong>Records:</strong> Notion (what &amp; why), GitHub PRs (how), one JSON line per jev run with a canary test.</li>
-    <li><strong>Backup:</strong> nightly restic, integrity-checked; restore tested.</li>
-  </ul>
+    <div class="runner js-only" hidden>
+      <div class="runner-bar">
+        <span class="lab muted" id="scn-label">Try a scenario</span>
+        <div class="scn-group" role="group" aria-labelledby="scn-label">
+          {scenarios.map((s, i) => <button type="button" class="pill" data-scn={i} aria-pressed={i === 0 ? 'true' : 'false'}>{s.name}</button>)}
+        </div>
+        <button type="button" class="pill run" data-run>Run the task</button>
+      </div>
+      <div class="progress" aria-hidden="true"><div class="progress-fill"></div></div>
+      <p class="status" role="status" aria-live="polite" data-status>Pick a scenario and press Run to send one task through the system.</p>
+    </div>
 
-  <p class="muted source">
-    Most repositories named here are private. The case studies describe the projects that run on this platform.
-  </p>
+    <div class="step-row js-only" role="group" aria-label="Steps" hidden></div>
+
+    <ol class="steps">
+      {
+        steps.map((s, i) => (
+          <li class="step" id={`step-${i + 1}`} data-step={i}>
+            <div class="step-head">
+              <svg class="ic ic-lg" aria-hidden="true"><use href={`#i-${s.icon}`}></use></svg>
+              <h3>{i + 1} · {s.title}</h3>
+              <span class={`who who-${s.who}`}>{s.chip}</span>
+            </div>
+            <div class="step-body">
+              <div>
+                <p class="lab muted">What happens</p>
+                <p>{s.what}</p>
+              </div>
+              <div>
+                <p class="lab muted">What stops it</p>
+                <p>{s.stop}</p>
+              </div>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="scenarios-static" data-scenarios>
+      <h3>Three example runs</h3>
+      {
+        scenarios.map((s) => (
+          <div class="scn-static">
+            <p><strong>{s.name}</strong></p>
+            <ol>
+              {s.seq.map(([step, msg, tone]) => (
+                <li data-step={step} data-tone={tone}>{msg}</li>
+              ))}
+            </ol>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- 2 · The system -->
+  <section class="sec" aria-labelledby="h-system">
+    <span class="lvl">2 · The system</span>
+    <h2 id="h-system">Two computers, one shared record</h2>
+    <p class="muted">The agents live on two home computers. Everything they do is recorded in GitHub.</p>
+    <div class="diagram-scroll" tabindex="0" role="region" aria-label="Architecture diagram, scrolls sideways on small screens">
+      <svg class="diagram" viewBox="0 0 852 430" role="img" aria-labelledby="arch-title arch-desc">
+        <title id="arch-title">Architecture: me, two home computers, GitHub, phone</title>
+        <desc id="arch-desc">GitHub sits in the middle. I send specs and merges to GitHub. Computer A takes tasks from GitHub and sends back code changes and reviews. Computer B takes test jobs from GitHub and sends back test results. Computer A sends alerts to my phone.</desc>
+        <defs>
+          <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" class="ah"></path>
+          </marker>
+        </defs>
+        <g class="arrows">
+          <line x1="426" y1="80" x2="426" y2="172" marker-end="url(#arrowhead)"></line>
+          <line x1="244" y1="208" x2="322" y2="208" marker-end="url(#arrowhead)"></line>
+          <line x1="326" y1="240" x2="248" y2="240" marker-end="url(#arrowhead)"></line>
+          <line x1="608" y1="208" x2="530" y2="208" marker-end="url(#arrowhead)"></line>
+          <line x1="526" y1="240" x2="604" y2="240" marker-end="url(#arrowhead)"></line>
+          <path d="M134 304 L134 384 L322 384" marker-end="url(#arrowhead)"></path>
+        </g>
+        <g class="arrow-labels">
+          <text x="436" y="130">specs, merge</text>
+          <text x="284" y="198" text-anchor="middle">changes</text>
+          <text x="286" y="258" text-anchor="middle">tasks</text>
+          <text x="568" y="198" text-anchor="middle">test results</text>
+          <text x="566" y="258" text-anchor="middle">jobs</text>
+          <text x="228" y="376" text-anchor="middle">alerts</text>
+        </g>
+        <g class="box box-me">
+          <rect x="306" y="8" width="240" height="72" rx="10"></rect>
+          <use href="#i-me" x="320" y="28" width="32" height="32"></use>
+          <text x="362" y="40"><tspan class="b">Me</tspan><tspan x="362" dy="20">specs · approvals · merge</tspan></text>
+        </g>
+        <g class="box box-node">
+          <rect x="24" y="144" width="220" height="160" rx="10"></rect>
+          <use href="#i-computer" x="38" y="208" width="32" height="32"></use>
+          <text x="80" y="186"><tspan class="b">Computer A · 24/7</tspan><tspan x="80" dy="21">Timer script</tspan><tspan x="80" dy="21">3 AI agents: builder,</tspan><tspan x="80" dy="19">reviewer, product</tspan><tspan x="80" dy="21">Logs and backups</tspan></text>
+        </g>
+        <g class="box box-hub">
+          <rect x="326" y="176" width="200" height="96" rx="10"></rect>
+          <use href="#i-doc" x="340" y="208" width="32" height="32"></use>
+          <text x="384" y="202"><tspan class="b">GitHub</tspan><tspan x="384" dy="20">task queue</tspan><tspan x="384" dy="20">code changes</tspan><tspan x="384" dy="20">test results</tspan></text>
+        </g>
+        <g class="box box-node">
+          <rect x="608" y="144" width="220" height="160" rx="10"></rect>
+          <use href="#i-computer" x="622" y="208" width="32" height="32"></use>
+          <text x="664" y="208"><tspan class="b">Computer B</tspan><tspan x="664" dy="21">Runs the automated</tspan><tspan x="664" dy="19">tests</tspan><tspan x="664" dy="21">Trial runs of the</tspan><tspan x="664" dy="19">new engine</tspan></text>
+        </g>
+        <g class="box box-me">
+          <rect x="326" y="352" width="200" height="64" rx="10"></rect>
+          <use href="#i-phone" x="342" y="368" width="32" height="32"></use>
+          <text x="386" y="378"><tspan class="b">Phone</tspan><tspan x="386" dy="20">alerts</tspan></text>
+        </g>
+      </svg>
+    </div>
+    <ul class="diagram-text">
+      <li><strong>Me:</strong> specs, approvals and merges, through GitHub.</li>
+      <li><strong>Computer A (on 24/7):</strong> the timer script, three AI agents (builder, reviewer, product), logs and backups. Takes tasks from GitHub, sends back code changes and reviews, sends alerts to my phone.</li>
+      <li><strong>GitHub:</strong> the shared record: task queue, code changes, test results.</li>
+      <li><strong>Computer B:</strong> runs the automated tests for GitHub and the trial runs of the new engine.</li>
+    </ul>
+  </section>
+
+  <!-- 3 · Governance -->
+  <section class="sec" aria-labelledby="h-gov">
+    <span class="lvl">3 · Governance</span>
+    <h2 id="h-gov">Who is allowed to do what</h2>
+    <p class="muted">Agents get the smallest set of rights that lets them work. The rules are written down, enforced by code, and changed only through a reviewed pull request that I merge.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Permission matrix, scrolls sideways on small screens">
+      <table class="matrix">
+        <thead>
+          <tr><th scope="col">Action</th><th scope="col">Me</th><th scope="col">Timer script</th><th scope="col">Builder agent</th><th scope="col">Reviewer agent</th></tr>
+        </thead>
+        <tbody>
+          {
+            matrix.map((r) => (
+              <tr>
+                <th scope="row">{r.action}</th>
+                {r.cells.map((c) => <td class={`c-${c}`}>{cellText[c]}</td>)}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="cards">
+      <div class="card"><p class="lab accent">Limits</p><p>At most 6 agent starts per hour and 40 per day, per project.</p></div>
+      <div class="card"><p class="lab accent">Stop rules</p><p>Three failed checks in a row, or two hours with no commit: the agent stops and opens an issue for me.</p></div>
+      <div class="card"><p class="lab accent">Audit trail</p><p>The new engine logs every agent run with its role, model, engine version and a hash of its prompt and settings. Every change is a pull request.</p></div>
+      <div class="card"><p class="lab accent">Risk tiers</p><p>Docs-only changes can merge without me when that switch is on. Code needs a reviewer agent and me. System changes (the highest tier) need a written procedure, an independent verifier before and after, and my approval of the plan; lighter changes get checks after the work, or CI alone.</p></div>
+    </div>
+  </section>
+
+  <!-- 4 · How it grew -->
+  <section class="sec" aria-labelledby="h-grew" data-versions>
+    <span class="lvl">4 · How it grew</span>
+    <h2 id="h-grew">Three versions in five weeks</h2>
+    <p class="muted">Each version exists because the previous one hit a limit.</p>
+    <div class="ver-row js-only" role="group" aria-label="Versions" hidden></div>
+    {
+      versions.map((v) => (
+        <article class="version" id={`ver-${v.id}`} data-when={v.when} data-name={v.name}>
+          <h3><span class="lab muted">{v.when}</span><br />{v.name}</h3>
+          <ul class="facts small-facts">
+            {v.tiles.map((t) => (
+              <li>
+                <span class="fv">{t.v}</span>
+                <span class="fl">{t.l}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="ver-cols">
+            <div><p class="lab muted">What it does</p><p>{v.does}</p></div>
+            <div><p class="lab tone-stop">Limit I hit</p><p>{v.limit}</p></div>
+            <div><p class="lab tone-ok">What I changed next</p><p>{v.next}</p></div>
+          </div>
+        </article>
+      ))
+    }
+  </section>
+
+  <!-- 5 · What failures taught -->
+  <section class="sec" aria-labelledby="h-fail">
+    <span class="lvl">5 · What failures taught</span>
+    <h2 id="h-fail">26 failures logged, 19 fixed in merged code</h2>
+    <p class="muted">Each failure is written down; most become a rule, a check or a code fix. Four more fixes wait in an open pull request; three entries are still open.</p>
+    <div class="cards two">
+      <div class="card">
+        <p class="lab muted" id="fail-title">Failures logged, by period</p>
+        <ol class="bars" aria-labelledby="fail-title">
+          {
+            failures.map((f) => (
+              <li>
+                <strong>{f.n}</strong>
+                <span class="bar" style={`height:${((f.n / failMax) * 8).toFixed(2)}rem`} aria-hidden="true"></span>
+                <span class="bar-label">{f.when}<br />{f.what}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <div class="card">
+        <p class="lab muted">The rulebook grew with them</p>
+        <ul class="growth">
+          {
+            rulebook.map((r) => (
+              <li>
+                <span class="g-head"><span>{r.label}</span><strong>{r.from} → {r.to}</strong></span>
+                <span class="g-track" aria-hidden="true">
+                  <span class="g-from" style={`width:${Math.round((r.from / r.to) * 100)}%`}></span>
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="muted small">2026-11-05 → 2026-12-04. The dark part of each bar is the starting value.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · For engineers -->
+  <section class="sec" aria-labelledby="h-eng">
+    <span class="lvl">6 · For engineers</span>
+    <h2 id="h-eng">The details, if you want them</h2>
+
+    <details class="more">
+      <summary>What I am improving now</summary>
+      <div class="cards">
+        <div class="card">
+          <h3 class="card-h">My own response time</h3>
+          <p class="big">82.5 min</p>
+          <p class="muted">Median wait for me per episode, and 633 minutes of waiting per working day, in a three-day sample. Next target: bring both down.</p>
+        </div>
+        <div class="card">
+          <h3 class="card-h">Testing the reviewer itself</h3>
+          <p class="muted">The reviewer approves 86% of pull requests on the first pass and sent 14 back. Next: score it on pull requests with planted defects, so the approval rate means quality, not speed.</p>
+        </div>
+        <div class="card">
+          <h3 class="card-h">Engine as a product</h3>
+          <span class="g-track" aria-hidden="true"><span class="g-from" style="width:62%"></span></span>
+          <p class="muted">8 of 13 phases done. First supervised run on a second project: 2 pull requests merged, 6 to 8 manual actions per task. Goal: zero.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="more">
+      <summary>The harness: what surrounds the model</summary>
+      <div class="cards">
+        <div class="card"><p class="lab accent">Prompts are versioned code</p><p>Each role is a prompt file plus settings, changed by pull request. Every run records a hash of both, so a change in results can be traced to a change in the prompt.</p></div>
+        <div class="card"><p class="lab accent">Permissions per role</p><p>Each role gets its own allow and deny list of commands. The reviewer cannot commit or push; no role can merge or call the GitHub API directly. The script passes the list to every session as its settings, so the tool enforces it, not the prompt.</p></div>
+        <div class="card"><p class="lab accent">Facts by script, judgment by model</p><p>Status, counts and check results come from scripts. The model reads them and decides. A check that could not run is reported as not checked, never as passed.</p></div>
+        <div class="card"><p class="lab accent">Model matched to the job</p><p>Sonnet writes code, Opus reviews, Haiku runs light checks on low-risk changes. The strongest model is spent where a miss costs most.</p></div>
+        <div class="card"><p class="lab accent">Tokens are measured</p><p>Token use is logged per role. In one day the builder agent wrote 224K output tokens and read 30.8M tokens from the prompt cache.</p></div>
+      </div>
+    </details>
+
+    <details class="more">
+      <summary>Four agentic patterns, as built</summary>
+      <div class="cards">
+        <div class="card"><p class="lab accent">Reflection</p><p>A reviewer with a clean context critiques every pull request; the builder gets up to three rounds to fix it.</p></div>
+        <div class="card"><p class="lab accent">Planning</p><p>Every task has a definition of done. The builder writes its plan in the pull request before the code is judged against it.</p></div>
+        <div class="card"><p class="lab accent">Tool use</p><p>Scripts gather facts and run checks; the model judges. Each role has a list of commands it may call.</p></div>
+        <div class="card"><p class="lab accent">Multi-agent</p><p>Builder, reviewer and product roles run as separate sessions with different models and permissions. A script, not a model, hands work between them.</p></div>
+      </div>
+    </details>
+
+    <details class="more">
+      <summary>Claude Code building blocks: skills, commands, sub-agents, hooks</summary>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Building blocks, scrolls sideways on small screens">
+        <table>
+          <thead><tr><th scope="col">Block</th><th scope="col">Examples</th><th scope="col">What it gives</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">12 CLAUDE.md<br /><span class="muted">standing instructions</span></th><td>One global file, one shared by all projects, one per repository</td><td>Every session starts from the same rules. A lesson learned once is not relearned.</td></tr>
+            <tr><th scope="row">22 skills<br /><span class="muted">packaged procedures</span></th><td><code>make</code> (infrastructure change by procedure), <code>spec-writer</code></td><td>A multi-step job is written once and runs the same way every time.</td></tr>
+            <tr><th scope="row">20 commands<br /><span class="muted">one-word entry points</span></th><td><code>/verify</code>, <code>/feature</code></td><td>Routine steps start the same way for me and for agents.</td></tr>
+            <tr><th scope="row">11 sub-agents<br /><span class="muted">narrow specialists</span></th><td><code>verifier</code>, <code>security-reviewer</code>, <code>fact-reviewer</code></td><td>A second opinion with a clean context and fewer permissions than the agent it checks.</td></tr>
+            <tr><th scope="row">35 hooks<br /><span class="muted">code that runs around tool calls</span></th><td><code>merge-gate</code>, <code>call-limit</code>, <code>session-end</code></td><td>Rules enforced by code instead of by asking the model. A gate stopped a push with no branch named on Nov 8.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <div class="cta">
+    <a class="btn btn-primary" href={profile.links.booking} rel="noopener" data-track="book-call:how-i-work">Book a 30-min call</a>
+    <a href={`${base}/work/platform/`}>Case study: agent platform with a verifier</a>
+    <a href={`${base}/work/jev/`}>Case study: LLM router with evals</a>
+  </div>
+  <p class="muted small">Most repositories behind this page are private; counts come from them by script, names and contents stay private.</p>
 </Base>
 
+<script>
+  // Progressive enhancement: without JS every step, version and scenario is a static list above.
+  const flow = document.querySelector<HTMLElement>('[data-onetask]');
+  if (flow) {
+    const steps = [...flow.querySelectorAll<HTMLElement>('.step')];
+    const row = flow.querySelector<HTMLElement>('.step-row')!;
+    const status = flow.querySelector<HTMLElement>('[data-status]')!;
+    const fill = flow.querySelector<HTMLElement>('.progress-fill')!;
+    const runBtn = flow.querySelector<HTMLButtonElement>('[data-run]')!;
+    const scnBtns = [...flow.querySelectorAll<HTMLButtonElement>('[data-scn]')];
+    const scenarios = [...flow.querySelectorAll<HTMLElement>('.scn-static ol')].map((ol) =>
+      [...ol.children].map((li) => ({
+        step: Number((li as HTMLElement).dataset.step),
+        msg: li.textContent ?? '',
+        tone: (li as HTMLElement).dataset.tone ?? 'info',
+      })),
+    );
+    const idle = status.textContent ?? '';
+    let scn = 0;
+    let pos = -1;
+    let timer: number | undefined;
+
+    const stepBtns = steps.map((li, i) => {
+      const head = li.querySelector('.step-head')!;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'step-btn';
+      b.setAttribute('aria-controls', li.id);
+      b.innerHTML = head.innerHTML.replace(/<(\/?)h3/g, '<$1strong');
+      b.addEventListener('click', () => {
+        stop();
+        pos = -1;
+        show(i);
+        render();
+      });
+      row.append(b);
+      return b;
+    });
+
+    function show(i: number) {
+      steps.forEach((li, j) => (li.hidden = j !== i));
+      stepBtns.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    }
+    function stop() {
+      if (timer !== undefined) window.clearInterval(timer);
+      timer = undefined;
+    }
+    function render() {
+      const seq = scenarios[scn] ?? [];
+      scnBtns.forEach((b, j) => b.setAttribute('aria-pressed', String(j === scn)));
+      if (pos < 0) {
+        status.textContent = idle;
+        status.dataset.tone = '';
+        fill.style.width = '0%';
+        runBtn.textContent = 'Run the task';
+        return;
+      }
+      const e = seq[pos];
+      if (!e) return;
+      show(e.step);
+      status.textContent = `Step ${pos + 1} of ${seq.length}. ${e.msg}`;
+      status.dataset.tone = e.tone;
+      fill.style.width = `${Math.round(((pos + 1) / seq.length) * 100)}%`;
+      runBtn.textContent = pos === seq.length - 1 ? 'Run again' : 'Restart';
+    }
+    scnBtns.forEach((b, j) =>
+      b.addEventListener('click', () => {
+        stop();
+        scn = j;
+        pos = -1;
+        show(0);
+        render();
+      }),
+    );
+    runBtn.addEventListener('click', () => {
+      stop();
+      pos = 0;
+      render();
+      timer = window.setInterval(() => {
+        if (pos >= (scenarios[scn]?.length ?? 0) - 1) return stop();
+        pos += 1;
+        render();
+      }, 1700);
+    });
+
+    flow.querySelectorAll<HTMLElement>('.js-only').forEach((el) => (el.hidden = false));
+    flow.querySelector<HTMLElement>('[data-scenarios]')!.hidden = true;
+    flow.classList.add('enhanced');
+    show(0);
+    render();
+  }
+
+  const vs = document.querySelector<HTMLElement>('[data-versions]');
+  if (vs) {
+    const arts = [...vs.querySelectorAll<HTMLElement>('.version')];
+    const row = vs.querySelector<HTMLElement>('.ver-row')!;
+    const btns = arts.map((a, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ver-btn';
+      b.setAttribute('aria-controls', a.id);
+      const when = document.createElement('span');
+      when.className = 'lab muted';
+      when.textContent = a.dataset.when ?? '';
+      const name = document.createElement('strong');
+      name.textContent = a.dataset.name ?? '';
+      b.append(when, document.createElement('br'), name);
+      b.addEventListener('click', () => pick(i));
+      row.append(b);
+      return b;
+    });
+    function pick(i: number) {
+      arts.forEach((a, j) => (a.hidden = j !== i));
+      btns.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    }
+    row.hidden = false;
+    vs.classList.add('enhanced');
+    pick(arts.length - 1);
+  }
+</script>
+
 <style>
+  :global(:root) {
+    --sel: #eef3ff;
+    --me-bg: #fdecc8;
+    --me-fg: #7a3d00;
+    --me-line: #d9a64a;
+    --script-bg: #e4e7ec;
+    --script-fg: #2b3340;
+    --agent-bg: #dde7ff;
+    --agent-fg: #173a9e;
+    --ok-bg: #e3f4e8;
+    --ok-fg: #1a5c2e;
+    --back-bg: #fdecc8;
+    --back-fg: #7a3d00;
+    --stop-bg: #fbe3e3;
+    --stop-fg: #8f1d1d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) {
+      --sel: #1b2443;
+      --me-bg: #3b2b10;
+      --me-fg: #f3c983;
+      --me-line: #8a6420;
+      --script-bg: #262a33;
+      --script-fg: #cdd3de;
+      --agent-bg: #1c2747;
+      --agent-fg: #b6c8ff;
+      --ok-bg: #14301e;
+      --ok-fg: #9fe0b3;
+      --back-bg: #3b2b10;
+      --back-fg: #f3c983;
+      --stop-bg: #3b1717;
+      --stop-fg: #f4adad;
+    }
+  }
+  :global(:root[data-theme='dark']) {
+    --sel: #1b2443;
+    --me-bg: #3b2b10;
+    --me-fg: #f3c983;
+    --me-line: #8a6420;
+    --script-bg: #262a33;
+    --script-fg: #cdd3de;
+    --agent-bg: #1c2747;
+    --agent-fg: #b6c8ff;
+    --ok-bg: #14301e;
+    --ok-fg: #9fe0b3;
+    --back-bg: #3b2b10;
+    --back-fg: #f3c983;
+    --stop-bg: #3b1717;
+    --stop-fg: #f4adad;
+  }
+
+  .sprite {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+  .ic {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+  }
+  .ic-lg {
+    width: 34px;
+    height: 34px;
+  }
+  .hero h1 {
+    font-size: clamp(1.9rem, 4.5vw, 2.75rem);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    margin: 0.5rem 0 1rem;
+    max-width: 52rem;
+  }
   .lead {
-    font-size: 1.1rem;
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 46rem;
   }
-  .loop li {
-    margin-bottom: 0.5rem;
-  }
-  .checks li {
-    margin-bottom: 0.6rem;
-  }
-  .checks .where {
-    display: block;
+  .small {
     font-size: 0.85rem;
+  }
+  .lab {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 0 0 0.35rem;
+  }
+  .accent {
+    color: var(--agent-fg);
+  }
+  .tone-stop {
+    color: var(--stop-fg);
+  }
+  .tone-ok {
+    color: var(--ok-fg);
+  }
+
+  /* fact tiles: same markup as Case.astro .facts */
+  .facts {
+    list-style: none;
+    padding: 0;
+    margin: 1.5rem 0 0.75rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.75rem;
+  }
+  .facts li {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+  }
+  .fv {
+    display: block;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .fl {
+    display: block;
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 0.3rem;
+  }
+  .small-facts .fv {
+    font-size: 1.55rem;
+  }
+
+  .sec {
+    margin-top: 3.25rem;
+  }
+  .sec h2 {
+    margin: 0.6rem 0 0.4rem;
+    font-size: 1.6rem;
+  }
+  .lvl {
+    display: inline-block;
+    background: var(--fg);
+    color: var(--bg);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+  }
+  .legend {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.4rem;
+    font-size: 0.9rem;
+  }
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .who {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+  }
+  .who-me {
+    background: var(--me-bg);
+    color: var(--me-fg);
+  }
+  .who-script {
+    background: var(--script-bg);
+    color: var(--script-fg);
+  }
+  .who-agent {
+    background: var(--agent-bg);
+    color: var(--agent-fg);
+  }
+
+  /* runner */
+  .runner {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1rem;
+    margin: 1rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .runner[hidden] {
+    display: none;
+  }
+  .runner-bar,
+  .scn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .runner-bar .run {
+    margin-left: auto;
+  }
+  .pill {
+    font: inherit;
+    font-size: 0.92rem;
+    min-height: 44px;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    border: 2px solid var(--line);
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .pill[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--sel);
+  }
+  .pill.run {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+    font-weight: 700;
+  }
+  .progress {
+    background: var(--line);
+    border-radius: 4px;
+    height: 6px;
+  }
+  .progress-fill {
+    background: var(--accent);
+    border-radius: 4px;
+    height: 6px;
+    width: 0;
+    transition: width 0.4s;
+  }
+  .status {
+    margin: 0;
+    padding: 0.75rem 0.9rem;
+    border-radius: 8px;
+    min-height: 44px;
+    font-weight: 600;
+    background: var(--surface);
     color: var(--muted);
   }
-  .source {
-    font-size: 0.85rem;
+  .status[data-tone='info'] {
+    background: var(--agent-bg);
+    color: var(--agent-fg);
+  }
+  .status[data-tone='ok'] {
+    background: var(--ok-bg);
+    color: var(--ok-fg);
+  }
+  .status[data-tone='back'] {
+    background: var(--back-bg);
+    color: var(--back-fg);
+  }
+  .status[data-tone='stop'] {
+    background: var(--stop-bg);
+    color: var(--stop-fg);
+  }
+
+  /* steps: static list without JS, buttons + one panel with JS */
+  .steps {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .step {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1rem;
+  }
+  .step[hidden] {
+    display: none;
+  }
+  .step-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .step-head h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .step-body {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem 1.5rem;
+    margin-top: 0.75rem;
+  }
+  .step-body p {
+    margin: 0;
+  }
+  .enhanced .step {
+    border: 2px solid var(--accent);
+  }
+  .step-row,
+  .ver-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .step-row[hidden],
+  .ver-row[hidden],
+  .scenarios-static[hidden] {
+    display: none;
+  }
+  .step-row :global(.step-btn) {
+    flex: 1 1 6.5rem;
+    min-height: 8rem;
+    font: inherit;
+    color: var(--fg);
+    background: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 0.7rem 0.4rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    text-align: center;
+    cursor: pointer;
+  }
+  .step-row :global(.step-btn[aria-pressed='true']),
+  .ver-row :global(.ver-btn[aria-pressed='true']) {
+    border-color: var(--accent);
+    background: var(--sel);
+  }
+  .step-row :global(.step-btn strong) {
+    font-size: 0.95rem;
+  }
+  .step-row :global(.step-btn svg) {
+    width: 34px;
+    height: 34px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .scn-static ol {
+    margin-top: 0.25rem;
+  }
+
+  /* diagram */
+  .diagram-scroll,
+  .table-scroll {
+    overflow-x: auto;
+    margin: 1rem 0;
+  }
+  .diagram {
+    display: block;
+    width: 100%;
+    min-width: 640px;
+    max-width: 852px;
+    margin: 0 auto;
+    height: auto;
+    font-family: inherit;
+  }
+  .diagram rect {
+    stroke-width: 2;
+  }
+  .box-me rect {
+    fill: var(--me-bg);
+    stroke: var(--me-line);
+  }
+  .box-node rect {
+    fill: var(--sel);
+    stroke: var(--accent);
+  }
+  .box-hub rect {
+    fill: var(--bg);
+    stroke: var(--fg);
+  }
+  .diagram text {
+    fill: var(--fg);
+    font-size: 14px;
+  }
+  .diagram .b {
+    font-weight: 700;
+  }
+  .diagram use {
+    color: var(--fg);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .arrows line,
+  .arrows path {
+    stroke: var(--muted);
+    stroke-width: 2;
+    fill: none;
+  }
+  .ah {
+    fill: var(--muted);
+  }
+  .arrow-labels text {
+    fill: var(--muted);
+    font-size: 13px;
+  }
+  .diagram-text {
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+
+  /* matrix */
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 40rem;
+  }
+  th,
+  td {
+    padding: 0.6rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.92rem;
+  }
+  thead th {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .c-yes {
+    background: var(--ok-bg);
+    color: var(--ok-fg);
+    font-weight: 700;
+  }
+  .c-no {
+    color: var(--muted);
+  }
+  .c-asks,
+  .c-switch {
+    background: var(--me-bg);
+    color: var(--me-fg);
+    font-weight: 700;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  .cards.two {
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1rem;
+  }
+  .card p {
+    margin: 0 0 0.5rem;
+  }
+  .card-h {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+  }
+  .big {
+    font-size: 1.6rem;
+    font-weight: 700;
+  }
+
+  /* versions */
+  .version {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1rem;
+    margin-top: 1rem;
+  }
+  .version[hidden] {
+    display: none;
+  }
+  .version h3 {
+    margin: 0;
+  }
+  .ver-row :global(.ver-btn) {
+    flex: 1 1 12rem;
+    min-height: 4rem;
+    text-align: left;
+    font: inherit;
+    color: var(--fg);
+    background: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    padding: 0.6rem 0.9rem;
+    cursor: pointer;
+  }
+  .enhanced .version {
+    border: 2px solid var(--accent);
+  }
+  .enhanced .version h3 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .enhanced .version .facts {
+    margin-top: 0;
+  }
+  .ver-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem 1.5rem;
+  }
+  .ver-cols p {
+    margin: 0;
+  }
+
+  /* failure bars */
+  .bars {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0;
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+    height: 13rem;
+  }
+  .bars li {
+    flex: 1 1 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .bar {
+    display: block;
+    width: 100%;
+    background: var(--accent);
+    border-radius: 4px 4px 0 0;
+  }
+  .bar-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-align: center;
+    min-height: 2.6rem;
+  }
+  .growth {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0;
+    display: grid;
+    gap: 0.9rem;
+  }
+  .g-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.92rem;
+  }
+  .g-track {
+    display: block;
+    background: var(--agent-bg);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    height: 10px;
+    margin-top: 0.35rem;
+    overflow: hidden;
+  }
+  .g-from {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+
+  /* details: same look as details.more in Case.astro */
+  details.more {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.2rem 1rem;
+    margin: 0.75rem 0;
+  }
+  details.more summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0.7rem 0;
+    min-height: 24px;
+  }
+  details.more[open] {
+    padding-bottom: 1rem;
+  }
+
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem 1.4rem;
+    border-top: 1px solid var(--line);
+    margin-top: 3rem;
+    padding-top: 1.75rem;
+  }
+  .btn {
+    display: inline-block;
+    padding: 0.65rem 1.1rem;
+    border-radius: 999px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .progress-fill {
+      transition: none;
+    }
   }
 </style>
