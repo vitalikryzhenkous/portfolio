@@ -144,12 +144,6 @@ const patterns = [
   { name: 'Merge queue with bisect', use: 'Yes', how: 'Batch on a throw-away branch, one full CI, bisect on red (as bors or a merge queue).', why: 'One CI run per batch, and a red change never blocks the others.' },
   { name: 'Human in the loop by risk', use: 'Yes', how: '/approve on the exact commit for risky paths, as in Prow.', why: 'My attention goes only where a mistake is expensive.' },
 ];
-const portable = [
-  { h: 'One file in the product repo', p: 'A tech card: format version, auto-merge paths, acceptance skill. Up to seven fields.' },
-  { h: 'Three entry points', p: 'check, setup and fix scripts in the product. The engine never knows the stack: it calls these.' },
-  { h: 'Standard places for rules', p: 'Agent permissions, risky paths and path rules live where any Claude Code project keeps them: settings, CODEOWNERS, rules.' },
-  { h: 'One line in the engine', p: 'The repository address and capacity. No engine code changes per product.' },
-];
 ---
 
 <Base
@@ -224,6 +218,40 @@ const portable = [
         <g class="box box-me"><rect x="326" y="376" width="200" height="64" rx="10"></rect><use href="#i-check" x="342" y="392" width="32" height="32"></use><text x="386" y="404"><tspan class="b">Product</tspan><tspan x="386" dy="20">main, users</tspan></text></g>
       </svg>
     </div>
+    <h3>The loop around every task</h3>
+    <p class="muted">I set the goal. The system slices it, checks the contract, does the work, lands it, and turns its own failures and my review notes into new tasks.</p>
+    <div class="diagram-scroll" tabindex="0" role="region" aria-label="Task loop diagram, scrolls sideways on small screens">
+      <svg class="diagram" viewBox="0 0 852 396" role="img" aria-labelledby="loop-title loop-desc">
+        <title id="loop-title">Closed loop: goal, slicing and grooming, contract check, work and landing, logs and retro, new tasks</title>
+        <desc id="loop-desc">I give a goal and risk. The lead agent slices large work into small tasks and grooms the backlog. A script checks each task against the contract. Engineer agents do the work and the landing gates merge it. Logs and a retro script group failures. Repeated failures and my review notes become new tasks, which go back to slicing.</desc>
+        <defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah"></path></marker></defs>
+        <g class="arrows">
+          <path d="M526 44 L726 44 L726 92" marker-end="url(#ah2)"></path>
+          <line x1="726" y1="160" x2="726" y2="232" marker-end="url(#ah2)"></line>
+          <path d="M726 300 L726 352 L530 352" marker-end="url(#ah2)"></path>
+          <path d="M322 352 L126 352 L126 304" marker-end="url(#ah2)"></path>
+          <line x1="126" y1="236" x2="126" y2="164" marker-end="url(#ah2)"></line>
+          <line x1="226" y1="128" x2="622" y2="128" marker-end="url(#ah2)"></line>
+        </g>
+        <g class="arrow-labels">
+          <text x="424" y="118" text-anchor="middle">refill the queue</text>
+          <text x="424" y="210" text-anchor="middle">No human in the loop except the goal,</text>
+          <text x="424" y="230" text-anchor="middle">risky changes and review of the result.</text>
+        </g>
+        <g class="box box-me"><rect x="326" y="12" width="200" height="64" rx="10"></rect><text x="342" y="38"><tspan class="b">1 · Goal and risk</tspan><tspan x="342" dy="20">me</tspan></text></g>
+        <g class="box box-node"><rect x="626" y="96" width="200" height="64" rx="10"></rect><text x="642" y="122"><tspan class="b">2 · Slice and groom</tspan><tspan x="642" dy="20">lead agent: L → M and S</tspan></text></g>
+        <g class="box box-hub"><rect x="626" y="236" width="200" height="64" rx="10"></rect><text x="642" y="262"><tspan class="b">3 · Contract check</tspan><tspan x="642" dy="20">script: Done when, Files</tspan></text></g>
+        <g class="box box-node"><rect x="326" y="320" width="200" height="64" rx="10"></rect><text x="342" y="346"><tspan class="b">4 · Work and land</tspan><tspan x="342" dy="20">engineer, gates, full CI</tspan></text></g>
+        <g class="box box-hub"><rect x="26" y="236" width="200" height="64" rx="10"></rect><text x="42" y="262"><tspan class="b">5 · Logs and retro</tspan><tspan x="42" dy="20">script: failure classes</tspan></text></g>
+        <g class="box box-hub"><rect x="26" y="96" width="200" height="64" rx="10"></rect><text x="42" y="122"><tspan class="b">6 · New tasks</tspan><tspan x="42" dy="20">from failures and notes</tspan></text></g>
+      </svg>
+    </div>
+    <ul class="diagram-text">
+      <li><strong>Slice and groom:</strong> large work is cut into tasks of size M and S; grooming the backlog is itself a task class that merges by script.</li>
+      <li><strong>Contract check:</strong> a task without "Done when" or files never reaches an agent.</li>
+      <li><strong>Logs and retro:</strong> a failure class seen twice becomes a task for the engine; my notes after a review become product tasks, not vetoes.</li>
+    </ul>
+
   </section>
 
   <!-- 3 · Decisions -->
@@ -370,9 +398,47 @@ const portable = [
   <section class="sec" id="scale" aria-labelledby="h-scale">
     <span class="lvl">9 · Other products</span>
     <h2 id="h-scale">A new product connects without changing the engine</h2>
-    <div class="cards">
-      {portable.map((c) => (<div class="card"><p class="lab accent">{c.h}</p><p>{c.p}</p></div>))}
+    <p class="muted">The engine knows how to run agents safely; the product knows its stack and its risks. The line between them is a tech card, three scripts and the standard Claude Code rule files.</p>
+    <div class="diagram-scroll" tabindex="0" role="region" aria-label="Connection diagram, scrolls sideways on small screens">
+      <svg class="diagram" viewBox="0 0 852 476" role="img" aria-labelledby="con-title con-desc">
+        <title id="con-title">How a product connects to the engine</title>
+        <desc id="con-desc">The product repository holds a tech card, standard rule files, three entry-point scripts and the orders as GitHub issues. The engine holds one line per product, reads the tech card through a whitelist, runs a preflight that refuses a broken card, and then runs shifts: it applies the product rules to the agent session, calls the entry points and takes orders from the queue.</desc>
+        <defs><marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah"></path></marker></defs>
+        <text x="24" y="24" class="b">Product repository · owned by the product</text>
+        <text x="460" y="24" class="b">Engine · same for every product</text>
+        <g class="box box-hub"><rect x="16" y="36" width="392" height="432" rx="14"></rect></g>
+        <g class="box box-hub"><rect x="452" y="36" width="384" height="432" rx="14"></rect></g>
+        <g class="arrows">
+          <line x1="380" y1="94" x2="470" y2="186" marker-end="url(#ah3)"></line>
+          <line x1="380" y1="194" x2="470" y2="372" marker-end="url(#ah3)"></line>
+          <line x1="474" y1="402" x2="384" y2="294" marker-end="url(#ah3)"></line>
+          <line x1="380" y1="410" x2="470" y2="428" marker-end="url(#ah3)"></line>
+          <line x1="646" y1="136" x2="646" y2="148" marker-end="url(#ah3)"></line>
+          <line x1="646" y1="236" x2="646" y2="248" marker-end="url(#ah3)"></line>
+          <line x1="646" y1="336" x2="646" y2="348" marker-end="url(#ah3)"></line>
+        </g>
+        <g class="arrow-labels">
+          <text x="440" y="132">read</text>
+          <text x="436" y="262">applied</text>
+          <text x="392" y="366">called</text>
+          <text x="408" y="436">taken</text>
+        </g>
+        <g class="box box-me"><rect x="32" y="52" width="348" height="84" rx="10"></rect><text x="48" y="78"><tspan class="b">Tech card</tspan><tspan x="48" dy="20">.argo/techcard.json, up to 7 fields</tspan><tspan x="48" dy="20">auto-merge paths, acceptance skill</tspan></text></g>
+        <g class="box box-me"><rect x="32" y="152" width="348" height="84" rx="10"></rect><text x="48" y="178"><tspan class="b">Standard rules</tspan><tspan x="48" dy="20">settings.json · CODEOWNERS · rules</tspan><tspan x="48" dy="20">agent rights, risky paths</tspan></text></g>
+        <g class="box box-me"><rect x="32" y="252" width="348" height="84" rx="10"></rect><text x="48" y="278"><tspan class="b">Entry points</tspan><tspan x="48" dy="20">.argo/check · setup · fix</tspan><tspan x="48" dy="20">the stack stays inside the product</tspan></text></g>
+        <g class="box box-me"><rect x="32" y="352" width="348" height="84" rx="10"></rect><text x="48" y="378"><tspan class="b">Orders</tspan><tspan x="48" dy="20">GitHub issues: size, risk labels</tspan><tspan x="48" dy="20">Done when, Files, dependencies</tspan></text></g>
+        <g class="box box-node"><rect x="472" y="52" width="348" height="84" rx="10"></rect><text x="488" y="78"><tspan class="b">Product list</tspan><tspan x="488" dy="20">one line: repository, capacity</tspan><tspan x="488" dy="20">no engine code per product</tspan></text></g>
+        <g class="box box-node"><rect x="472" y="152" width="348" height="84" rx="10"></rect><text x="488" y="178"><tspan class="b">Tech card reader</tspan><tspan x="488" dy="20">whitelist of fields</tspan><tspan x="488" dy="20">defaults for the rest</tspan></text></g>
+        <g class="box box-node"><rect x="472" y="252" width="348" height="84" rx="10"></rect><text x="488" y="278"><tspan class="b">Preflight</tspan><tspan x="488" dy="20">a broken card = no shift</tspan><tspan x="488" dy="20">checked on each machine</tspan></text></g>
+        <g class="box box-node"><rect x="472" y="352" width="348" height="84" rx="10"></rect><text x="488" y="378"><tspan class="b">Shift</tspan><tspan x="488" dy="20">queue, engineer agent,</tspan><tspan x="488" dy="20">landing, logs</tspan></text></g>
+      </svg>
     </div>
+    <ol class="connect-steps">
+      <li><strong>Add one line</strong> to the engine: repository address and capacity.</li>
+      <li><strong>Add a tech card</strong> to the product: which paths may merge by script, which skill accepts the work.</li>
+      <li><strong>Add three scripts</strong>: check the touched files, set up a workspace, fix formatting.</li>
+      <li><strong>Run preflight</strong> on each machine. Green means the first shift can start.</li>
+    </ol>
     <p class="muted">Today it runs on two products: a mobile app and the engine itself, which lands its own small changes through the same gates. A third product with another stack is the next test.</p>
   </section>
 
@@ -1191,6 +1257,8 @@ const portable = [
   .sample { margin: 0; padding: 0.75rem; overflow-x: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: 0.8rem; line-height: 1.45; white-space: pre; }
   .log-card { margin-top: 0.75rem; }
   .gates { margin-top: 1rem; }
+  .connect-steps { margin: 0.5rem 0 1rem; padding-left: 1.25rem; }
+  .connect-steps li { margin: 0.3rem 0; }
   .gates td, .gates th { vertical-align: top; }
   .cards.quad { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
   .adr { margin-top: 1rem; }
