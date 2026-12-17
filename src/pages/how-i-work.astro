@@ -28,8 +28,8 @@ const decisions = [
     title: 'Trust comes from identity and a full CI run, not from the agent',
     alt: 'Let the engineer agent merge when its own checks pass, or let me review every pull request.',
     why: 'Each role writes to GitHub as its own App. Approved work is batched on a throw-away branch, the full CI runs once, a red run is bisected to the guilty change.',
-    cost: 'One CI run per batch instead of per change; a red batch costs a bisect. GitHub Free has no branch protection, so the rule lives in the landing script.',
-    proof: 'Since v19 the landing script counts a review only from the reviewer App and only for the exact commit.',
+    cost: 'One CI run per batch instead of per change; a red batch costs a bisect. Two locks to keep in sync: GitHub rulesets hold who may write to main and that main is green; the landing script holds the judgement calls.',
+    proof: 'Only the lead agent App can write to main, only green commits are accepted, no bypass. The landing script counts a review only from the reviewer App and only for the exact commit.',
   },
   {
     id: 'D3',
@@ -80,7 +80,7 @@ const evidence = [
 ];
 const risks = [
   { h: 'One user behind two roles', p: 'Engineer and lead agent run under the same OS user. A compromised engineer could read the lead key. Mitigation planned: separate users per role.' },
-  { h: 'Rules live in a script', p: 'No branch protection on GitHub Free, so the landing script is the only gate. A merge through the web button bypasses it; it is counted, not blocked.' },
+  { h: 'Judgement lives in a script', p: 'Rulesets now enforce the structure (who writes to main, green CI, no force-push). Review on the exact commit, risky paths and my approval are still checked by the landing script, because promoting a batch is a push, not a pull request merge. The mobile app repository has no rulesets yet.' },
   { h: 'Cost', p: 'Tokens per merged change are high. Next: smaller context per task and a cheaper model for simple tasks.' },
 ];
 const faq = [
