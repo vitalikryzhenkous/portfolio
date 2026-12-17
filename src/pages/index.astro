@@ -35,16 +35,16 @@ const academy = profile.certifications.filter((c) => c.issuer === 'Anthropic Aca
 
 const work = [
   {
+    title: 'An engine that runs coding agents on a real product',
+    text: 'Scripts decide what runs, agents do the work, gates check every claim. Requirements as a contract, proof per criterion, batch landing with full CI, risk-based human approval. The interview walkthrough.',
+    href: `${base}/how-i-work/`,
+    tag: 'Architecture',
+  },
+  {
     title: 'jev — privacy-first LLM router',
     text: 'Built so sensitive requests stay on a CPU-only home server and the rest go to the cheapest Claude model that can do the job. Model and policy choices are backed by preregistered evals.',
     href: `${base}/work/jev/`,
-    tag: 'Case study',
-  },
-  {
-    title: 'An agent platform with an independent verifier',
-    text: 'Risk-tiered pipeline: executor, independent verifier, clean-context reviewer; small changes get a lighter check.',
-    href: `${base}/work/platform/`,
-    tag: 'Case study',
+    tag: 'Deep dive',
   },
   {
     title: 'prompt-kit',
@@ -72,7 +72,7 @@ const work = [
     <p class="lead">
       In my most recent role (Creatio, 2023–2026) I shipped AI-agent features, led L4 customer escalations with deep
       incident diagnostics, and kept a large Angular platform fast, secure and current. On my own hardware I run a
-      privacy-first LLM router and an agent platform with an independent verifier.
+      privacy-first LLM router and an engine that runs coding agents on a real product.
     </p>
     <p class="facts">9+ yrs · TypeScript/Angular · .NET · Remote B2B · Based in Poland (CET) · overlap with EU &amp; US East Coast hours</p>
     <div class="cta">

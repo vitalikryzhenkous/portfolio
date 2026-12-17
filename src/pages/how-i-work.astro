@@ -1,190 +1,160 @@
 ---
 import Base from '../layouts/Base.astro';
 import profile from '../data/profile.json';
-
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-
-// Numbers: inventory snapshot 2026-12-04 13:40 UTC (counted by script from GitHub and the agent repos).
-// Each value is listed with its source and command in the PR that introduced this page.
+// DRAFT for visual comparison: numbers are placeholders until recounted by script.
 const hero = [
-  { value: '180', label: 'pull requests merged in 3 repositories' },
-  { value: '91%', label: 'CI green on agent branches (73 of 80)' },
-  { value: '37', label: 'decisions escalated to me, not guessed' },
+  { value: '73', label: 'pull requests merged into the engine in its first 4 days' },
+  { value: '20', label: 'architecture versions, each a reviewed pull request with a rollback line' },
+  { value: '8', label: 'of them written end to end by its own engineer agent, with a proof block' },
 ];
-
+const constraints = [
+  { h: 'One person', p: 'I am the only human. Any step that waits for me is the bottleneck, so the design spends my attention only on risk.' },
+  { h: 'Agents are not trusted by default', p: 'A model can skip a step, grade its own work or say "done" without proof. Every claim must be backed by a diff, a check or a log line.' },
+  { h: 'Home hardware', p: 'Two always-on machines and a laptop, joined by a private network. No cloud orchestrator, no shared state between machines except GitHub.' },
+  { h: 'Real product', p: 'The first customer is a mobile app my family uses at night. A wrong number at 3 a.m. is worse than no number.' },
+];
+const decisions = [
+  {
+    id: 'D1',
+    title: 'A script decides what runs; the model only does the work',
+    alt: 'An orchestrator agent that plans and dispatches (the usual multi-agent setup).',
+    why: 'Scheduling, leases, budgets and stop rules are deterministic. A script can be tested, a planner model cannot. The model gets one task and six tools.',
+    cost: 'Less flexible: a new kind of work needs code, not a prompt. I write more shell than prompts.',
+    proof: 'Lease and retry logic covered by tests; no double-taken task on two machines since Dec 15.',
+  },
+  {
+    id: 'D2',
+    title: 'Trust comes from identity and a full CI run, not from the agent',
+    alt: 'Let the engineer agent merge when its own checks pass, or let me review every pull request.',
+    why: 'Each role writes to GitHub as its own App. Approved work is batched on a throw-away branch, the full CI runs once, a red run is bisected to the guilty change.',
+    cost: 'One CI run per batch instead of per change; a red batch costs a bisect. GitHub Free has no branch protection, so the rule lives in the landing script.',
+    proof: 'Since v19 the landing script counts a review only from the reviewer App and only for the exact commit.',
+  },
+  {
+    id: 'D3',
+    title: 'Who merges depends on the risk of the path, not on the size of the task',
+    alt: 'Fixed tiers by task size, or me approving everything.',
+    why: 'Docs and backlog grooming merge by script. Normal code merges after review and CI through a lead agent. Screens, dependencies, CI and agent rules need my reply.',
+    cost: 'Three path lists to maintain per project; a wrong list is a silent hole, so the list itself is a risky path.',
+    proof: 'Decision rule written in CODEOWNERS; I see only the pull requests tagged as risky.',
+  },
+];
 type Who = 'me' | 'script' | 'agent';
 const steps: { title: string; who: Who; chip: string; icon: string; what: string; stop: string }[] = [
-  {
-    title: 'Spec',
-    who: 'me',
-    chip: 'Me',
-    icon: 'me',
-    what: 'I write a spec for the feature. It is cut into small tasks, each with a definition of done, and they go into a queue.',
-    stop: 'Nothing starts without a task I put in the queue.',
-  },
-  {
-    title: 'Timer',
-    who: 'script',
-    chip: 'Script',
-    icon: 'clock',
-    what: 'Every two minutes a small script looks at the queue and at what is already running, then starts the right agent. It is plain code: no AI decides what happens next.',
-    stop: 'Limits on how many agents may start per hour and per day. If its own log is unreadable, it starts nothing.',
-  },
-  {
-    title: 'Builder',
-    who: 'agent',
-    chip: 'AI agent · Sonnet',
-    icon: 'robot',
-    what: 'An AI agent takes one task, writes the code and tests in its own copy of the project, and opens a pull request with its plan.',
-    stop: 'It must pass a check script before the pull request opens. After three failures in a row it stops and asks me.',
-  },
-  {
-    title: 'Tests',
-    who: 'script',
-    chip: 'Script',
-    icon: 'check',
-    what: 'Automated tests and code checks run on my own machines.',
-    stop: 'Failed tests send the task back to the builder.',
-  },
-  {
-    title: 'Reviewer',
-    who: 'agent',
-    chip: 'AI agent · Opus',
-    icon: 'robot',
-    what: 'A second AI agent, with no memory of how the code was written, compares the change with the definition of done: approve or send back.',
-    stop: 'It cannot commit, push or merge: it reads and leaves a verdict. After three rounds of changes the task comes to me.',
-  },
-  {
-    title: 'Product check',
-    who: 'agent',
-    chip: 'AI agent · Opus',
-    icon: 'robot',
-    what: 'A third agent checks the change against what the product promises its users. It runs only when the project rule says the change needs it.',
-    stop: 'A mismatch becomes a question for me, not a silent fix.',
-  },
-  {
-    title: 'Merge',
-    who: 'me',
-    chip: 'Me',
-    icon: 'me',
-    what: 'I read the result and merge the code. Changes that touch only documentation and logs can be merged by the timer script, when that switch is on.',
-    stop: 'No agent has permission to merge.',
-  },
+  { title: 'Order', who: 'me', chip: 'Me', icon: 'me', what: 'I state the goal and the risk. A lead agent cuts it into tasks with "done when" criteria and file lists.', stop: 'A task without "done when" and files is not accepted into the queue.' },
+  { title: 'Queue', who: 'script', chip: 'Script', icon: 'clock', what: 'Every minute each machine reads the queue and takes a free task with a 20-minute lease it must renew.', stop: 'At most 10 unaccepted tasks in flight; an expired lease returns the task.' },
+  { title: 'Engineer', who: 'agent', chip: 'AI agent', icon: 'robot', what: 'One Claude Code session, one task, six tools, no network. It writes code and a "criterion → proof" block.', stop: 'Budget in minutes per task size. An empty diff becomes a question, not a guess.' },
+  { title: 'Exit checks', who: 'script', chip: 'Script', icon: 'check', what: 'Format auto-fix, checks on the touched files, forbidden paths. Then a pull request.', stop: 'Red check or a forbidden path stops the task, reason in the log. Two attempts.' },
+  { title: 'Reviewer', who: 'agent', chip: 'AI agent', icon: 'robot', what: 'A second agent with a fresh context reviews only risky paths or large changes, on the exact commit.', stop: 'Its verdict counts only from its own identity and only for that commit.' },
+  { title: 'Landing', who: 'script', chip: 'Script', icon: 'check', what: 'Approved pull requests are batched on a throw-away branch and the full CI runs once.', stop: 'Red CI: bisect, the guilty change goes back to the queue, the rest continue.' },
+  { title: 'Promote', who: 'agent', chip: 'Lead agent', icon: 'robot', what: 'The lead agent moves main to the green batch. A cheap model gives a second opinion on large or unproven changes.', stop: 'Risky pull requests wait for my /approve; the batch does not wait for them.' },
 ];
-
-// [step index, message, tone]
 const scenarios: { name: string; seq: [number, string, 'info' | 'ok' | 'back' | 'stop'][] }[] = [
-  {
-    name: 'Everything passes',
-    seq: [
-      [0, 'I write the spec. Tasks go into the queue.', 'info'],
-      [1, 'The timer sees a free slot and starts the builder.', 'info'],
-      [2, 'The builder writes code and tests, then opens a pull request.', 'info'],
-      [3, 'Tests pass.', 'ok'],
-      [4, 'The reviewer compares the change with the definition of done: approved.', 'ok'],
-      [5, 'The change is visible to users, so the product agent checks it: fine.', 'ok'],
-      [6, 'I get a phone alert, read the result and merge.', 'ok'],
-    ],
-  },
-  {
-    name: 'Reviewer sends it back',
-    seq: [
-      [0, 'I write the spec. Tasks go into the queue.', 'info'],
-      [1, 'The timer starts the builder.', 'info'],
-      [2, 'The builder opens a pull request.', 'info'],
-      [3, 'Tests pass.', 'ok'],
-      [4, 'The reviewer finds a missed requirement: sent back.', 'back'],
-      [1, 'The timer sees the verdict and starts the builder again.', 'info'],
-      [2, 'The builder fixes the issue in the same pull request.', 'info'],
-      [3, 'Tests pass.', 'ok'],
-      [4, 'Second review: approved.', 'ok'],
-      [6, 'I read the result and merge.', 'ok'],
-    ],
-  },
-  {
-    name: 'Builder gets stuck',
-    seq: [
-      [0, 'I write the spec. Tasks go into the queue.', 'info'],
-      [1, 'The timer starts the builder.', 'info'],
-      [2, 'The builder writes the code and runs its check script.', 'info'],
-      [2, 'The check script fails. First attempt.', 'back'],
-      [2, 'The builder tries another fix.', 'info'],
-      [2, 'The check script fails again. Second attempt.', 'back'],
-      [2, 'Third failure in a row. The builder stops, writes down what it tried, and asks me. Nothing is merged.', 'stop'],
-    ],
-  },
+  { name: 'Everything passes', seq: [[0, 'I give a goal; tasks go into the queue.', 'info'], [1, 'A machine takes the task with a lease.', 'info'], [2, 'The engineer writes code and the proof block.', 'info'], [3, 'Exit checks pass; pull request opened.', 'ok'], [5, 'Batch built; full CI green.', 'ok'], [6, 'Lead agent promotes. I get a summary in the morning.', 'ok']] },
+  { name: 'Reviewer sends it back', seq: [[0, 'Task in the queue.', 'info'], [2, 'The engineer changes a risky path.', 'info'], [3, 'Exit checks pass.', 'ok'], [4, 'Reviewer: a criterion is not proven. Changes requested.', 'back'], [1, 'The task goes back to the queue with the comment.', 'info'], [2, 'Second attempt.', 'info'], [4, 'Reviewer approves this commit.', 'ok'], [5, 'Batch green.', 'ok'], [6, 'Promoted.', 'ok']] },
+  { name: 'Red CI in a batch', seq: [[5, 'Batch of four changes; full CI is red.', 'back'], [5, 'Bisect: three changes are green without the fourth.', 'info'], [1, 'The guilty change goes back to the queue, its PR closed with the reason.', 'back'], [6, 'The other three are promoted.', 'ok']] },
+  { name: 'Risky change', seq: [[2, 'The engineer touches a screen and a dependency.', 'info'], [5, 'Landing marks it risky; it leaves the batch.', 'stop'], [6, 'The batch is promoted without it.', 'ok'], [0, 'I reply /approve on the exact commit; it rides the next batch.', 'ok']] },
 ];
-
+const roles = ['Me', 'Lead agent', 'Engineer', 'Reviewer', 'Scripts'];
 const matrix: { action: string; cells: ('yes' | 'no' | 'asks' | 'switch')[] }[] = [
-  { action: 'Write code', cells: ['yes', 'no', 'yes', 'no'] },
-  { action: 'Open a pull request', cells: ['yes', 'no', 'yes', 'no'] },
-  { action: 'Approve or send back', cells: ['yes', 'no', 'no', 'yes'] },
-  { action: 'Merge code', cells: ['yes', 'no', 'no', 'no'] },
-  { action: 'Merge docs-only changes', cells: ['yes', 'switch', 'no', 'no'] },
-  { action: 'Weaken checks, delete tests, change agent rules or limits', cells: ['yes', 'no', 'no', 'no'] },
-  { action: 'Decide on architecture, data, money, access', cells: ['yes', 'no', 'asks', 'no'] },
+  { action: 'Write code', cells: ['yes', 'no', 'yes', 'no', 'no'] },
+  { action: 'Approve or request changes', cells: ['yes', 'no', 'no', 'yes', 'no'] },
+  { action: 'Merge docs and grooming', cells: ['yes', 'no', 'no', 'no', 'yes'] },
+  { action: 'Move main to a green batch', cells: ['yes', 'yes', 'no', 'no', 'no'] },
+  { action: 'Merge a risky change', cells: ['yes', 'no', 'no', 'no', 'no'] },
+  { action: 'Change agent rules, CI or limits', cells: ['yes', 'asks', 'no', 'no', 'no'] },
 ];
 const cellText = { yes: 'Yes', no: 'No', asks: 'Asks me', switch: 'If switched on' };
-
 const versions = [
-  {
-    id: 'v1',
-    when: 'Nov 1',
-    name: 'v1 · Procedures and a verifier',
-    does: 'An executor agent changes infrastructure only by written procedures. An independent verifier gives GO or STOP before and PASS or FAIL after.',
-    limit: 'Built for risky one-off changes. Too heavy for everyday product work, and I had to start every run myself.',
-    next: 'Risk tiers: light checks for small changes, the full cycle only for system changes.',
-    tiles: [
-      { v: '10', l: 'security policies, each enforced by a check or a review' },
-      { v: '4 → 19', l: 'written procedures since the first run' },
-      { v: '6 → 8', l: 'automated checks since the first run' },
-    ],
-  },
-  {
-    id: 'v2',
-    when: 'Nov 17',
-    name: 'v2 · Timer with three agents',
-    does: 'A timer starts builder, reviewer and product agents on a live product. Escalations go to GitHub issues.',
-    limit: 'Waiting for me became the bottleneck: a median of 82.5 minutes per wait in a three-day sample. The logic lived inside one project as an 866-line script.',
-    next: 'A rewrite as a standalone engine, with an alert when nothing moves (in progress).',
-    tiles: [
-      { v: '174', l: 'pull requests merged on the first project' },
-      { v: '59', l: 'of them opened by the builder agent' },
-      { v: '38', l: 'issues escalated to me' },
-    ],
-  },
-  {
-    id: 'v3',
-    when: 'Nov 26 → now',
-    name: 'v3 · Standalone engine',
-    does: 'Installs into a repository with a few commands. Roles are data that a project can override. Permissions per role. A record for every run.',
-    limit: 'The first supervised run on a second project still needed 6 to 8 manual actions per task.',
-    next: 'Switch the first project over, then test the reviewer on planted defects.',
-    tiles: [
-      { v: '8 of 13', l: 'build phases done' },
-      { v: '19', l: 'failures logged during the rewrite' },
-      { v: '2', l: 'pull requests merged in the first supervised run' },
-    ],
-  },
+  { id: 'v1', when: 'Nov 1', name: 'v1 · Procedures and a verifier', does: 'An executor agent changes infrastructure only by written procedures; an independent verifier gives GO or STOP.', limit: 'Too heavy for product work; I started every run myself.', next: 'Risk tiers and a timer.', tiles: [{ v: '4 → 19', l: 'written procedures' }, { v: '10', l: 'security policies' }, { v: '6 → 8', l: 'automated checks' }] },
+  { id: 'v2', when: 'Nov 17', name: 'v2 · Timer with three agents', does: 'A timer starts builder, reviewer and product agents on a live product.', limit: 'Waiting for me: median 82.5 min per wait. Logic inside one project.', next: 'A standalone engine.', tiles: [{ v: '174', l: 'pull requests merged' }, { v: '59', l: 'opened by the builder agent' }, { v: '38', l: 'issues escalated to me' }] },
+  { id: 'v3', when: 'Nov 26', name: 'v3 · Standalone engine', does: 'Installs into a repository; roles as data; permissions per role.', limit: '6–8 manual actions per task on a second project; I merged everything.', next: 'Move merging off me.', tiles: [{ v: '8 of 13', l: 'build phases' }, { v: '19', l: 'failures logged' }, { v: '6–8', l: 'manual actions per task' }] },
+  { id: 'v4', when: 'Dec 14 → now', name: 'v4 · Lead agent and landing', does: 'Lead agent between me and the system; batch landing with full CI and bisect; role identities; risk by path.', limit: 'The risky-path lists and the second-opinion model are hypotheses with a deadline (Jan 14).', next: 'Measure: median wait for my decision under 12 h on 10 pull requests.', tiles: [{ v: '73', l: 'pull requests merged in 4 days' }, { v: '20', l: 'architecture versions' }, { v: '~7M', l: 'tokens per merged pull request (to cut)' }] },
 ];
-
-const failures = [
-  { n: 7, when: 'Nov 8–9', what: 'first live runs' },
-  { n: 12, when: 'Nov 26–29', what: 'engine rewrite' },
-  { n: 7, when: 'Dec 1–3', what: 'second project' },
+const evidence = [
+  { v: '82.5 min → ?', l: 'median wait for me per decision (baseline Nov, recount pending)' },
+  { v: '~7M', l: 'tokens per merged pull request, measured Dec 17' },
+  { v: '< 1 of 3', l: 'second-opinion doubts confirmed by the lead agent: below this by Jan 14, the model is removed' },
+  { v: '26', l: 'failures logged in Nov; each became a rule, a check or a fix' },
 ];
-const failMax = Math.max(...failures.map((f) => f.n));
+const risks = [
+  { h: 'One user behind two roles', p: 'Engineer and lead agent run under the same OS user. A compromised engineer could read the lead key. Mitigation planned: separate users per role.' },
+  { h: 'Rules live in a script', p: 'No branch protection on GitHub Free, so the landing script is the only gate. A merge through the web button bypasses it; it is counted, not blocked.' },
+  { h: 'Cost', p: 'Tokens per merged change are high. Next: smaller context per task and a cheaper model for simple tasks.' },
+];
+const faq = [
+  { q: 'What happens when GitHub or a machine is down?', a: 'Leases expire and tasks return to the queue; machines never talk to each other, so one going down only slows the queue.' },
+  { q: 'Which guarantees does the design rely on?', a: 'GitHub as the single record, the App identity on each review, and a full CI run before main moves.' },
+  { q: 'What did you design and what did agents write?', a: 'I designed the roles, the gates and the risk model and approved every architecture version. Agents wrote most of the code and tests under those gates.' },
+  { q: 'Can you show the code?', a: 'The order, the pull request and the log on this page are copied from the private repositories. In a call I share the screen and walk through the landing script and one real task from order to main.' },
+  { q: 'What would you change today?', a: 'Separate OS users per role from day one, and measure my own waiting time before building more automation.' },
+];
+const gates: { gate: string; who: string; checks: string; fail: string }[] = [
+  { gate: 'Order', who: 'Script at queue time', checks: 'Size label, "Done when" (best as a command), "Files", dependencies, risk as a label, an approved variant for UI work.', fail: 'Not queued; the reason goes back to the task.' },
+  { gate: 'Engineer', who: 'AI agent', checks: 'Writes one "criterion → proof" line per "Done when" item, and what is left undone.', fail: 'An empty diff becomes a question, not a guess.' },
+  { gate: 'Exit checks', who: 'Script', checks: 'Format fix, checks on touched files, forbidden paths.', fail: 'Task stopped, reason in the log; two attempts.' },
+  { gate: 'Proof block', who: 'Landing script', checks: 'The block exists and has no "not proven" line.', fail: 'The pull request goes to me.' },
+  { gate: 'Reviewer', who: 'AI agent', checks: 'Risky paths or more than 400 lines: verdict on the exact commit.', fail: 'Changes requested; the task returns to the queue.' },
+  { gate: 'Full CI', who: 'CI on the batch', checks: 'The whole test suite once per batch.', fail: 'Bisect; only the guilty change goes back.' },
+  { gate: 'Second opinion', who: 'Cheap model', checks: 'Size M+ or an unproven line: criteria vs diff, one pass.', fail: 'Doubt: the lead agent decides, the call is logged.' },
+  { gate: 'Screens', who: 'Engineer, then lead agent', checks: 'Screenshots before the PR; a grade on the batch build.', fail: 'Below the bar: main does not move.' },
+];
+const logs = [
+  { h: 'Task log', p: 'Every take, report, release and landing decision is a comment on the task in GitHub. The state of a task is computed from it, not stored.' },
+  { h: 'Node log', p: 'Orders, clock starts and manual actions per machine. One minute timer, so the system wakes even if I am silent for a day.' },
+  { h: 'Agent run log', p: 'Each agent session is streamed to a file. One command lists the slowest steps; on failure they go into the task log.' },
+  { h: 'Morning summary', p: 'A script folds the logs into a summary and action items. My manual actions per task are counted: the goal is zero.' },
+  { h: 'Retro by script', p: 'A script groups failures from the log into classes. A class seen twice in a day becomes a task for the engine itself. First run on a week of real logs found two failed checks of one class, which became an engine task, and one red CI. Known gaps: failures outside its table are not counted yet, and it counts log lines, not tasks.' },
+];
+const logSample = `[order]   node-B shift argo 40
+[journal] take    node-B | engineer started
+[journal] report  node-B | PR #105; check exit 0; 5 files, +80 −4
+[journal] release node-B | ready for review; 435 s; tokens 690,576 (cache 631,229, output 9,505)
+[journal] land    node-B | to me: risky path bin/argo (PR #105)
+[journal] land    node-B | me: yes (PR #98, on commit 2ffc8ee)
+[journal] land    node-B | to main: PR #98, 7cf5448`;
+const proofSample = `Closes #101. Done by engineer agent node-B.
+- Check: scripts/verify.sh → exit 0
+- Diff: 5 files changed, +80 −4
+- Left undone: not run on a real project log, only on a stub;
+  the exec bit was refused, so the script runs via bash.
 
-const rulebook = [
-  { label: 'Written procedures', from: 4, to: 19 },
-  { label: 'Automated checks', from: 6, to: 8 },
-  { label: 'Rulebook commits', from: 40, to: 158 },
+## Criterion → proof
+- two identical failures → class marked "engine task"
+  → tests/test_retro.sh: "ok two identical failures …"
+- one failure → no mark → same test: "ok one failure – no mark"
+- read only → same test: no POST/PATCH/DELETE reached the stub`;
+const orderSample = `## Do
+android.allowBackup: false in app.json
+
+## Done when
+npx expo config --type introspect shows allowBackup: false;
+npx tsc --noEmit is green
+
+## Files
+apps/mobile/app.json
+
+Dependencies: none          labels: size:S`;
+const patterns = [
+  { name: 'Spec-driven development (SDD)', use: 'Light', how: 'Every task has a written contract: "Done when", files, dependencies. A full spec only for large or UI work.', why: 'Public measurements show spec overhead everywhere and gains only on bigger tasks.' },
+  { name: 'Fresh context per task (as in GSD)', use: 'Yes', how: 'One agent session per task, built from the task, its comments and the project rules. No long-lived agent memory.', why: 'Context drift is the most common failure of long sessions.' },
+  { name: 'Role personas (as in BMAD)', use: 'No', how: 'Roles exist, but as scripts, permissions and GitHub identities, not as prompts.', why: 'A persona in a prompt cannot be enforced; an identity can.' },
+  { name: 'Separate skeptical evaluator', use: 'Where it pays', how: 'Reviewer on risky paths, a cheap second opinion on large changes, each with a removal metric.', why: 'Self-checking is weak, but a full harness costs many times a single run.' },
+  { name: 'Merge queue with bisect', use: 'Yes', how: 'Batch on a throw-away branch, one full CI, bisect on red (as bors or a merge queue).', why: 'One CI run per batch, and a red change never blocks the others.' },
+  { name: 'Human in the loop by risk', use: 'Yes', how: '/approve on the exact commit for risky paths, as in Prow.', why: 'My attention goes only where a mistake is expensive.' },
+];
+const portable = [
+  { h: 'One file in the product repo', p: 'A tech card: format version, auto-merge paths, acceptance skill. Up to seven fields.' },
+  { h: 'Three entry points', p: 'check, setup and fix scripts in the product. The engine never knows the stack: it calls these.' },
+  { h: 'Standard places for rules', p: 'Agent permissions, risky paths and path rules live where any Claude Code project keeps them: settings, CODEOWNERS, rules.' },
+  { h: 'One line in the engine', p: 'The repository address and capacity. No engine code changes per product.' },
 ];
 ---
 
 <Base
   title="How I work — Vitalii Ryzhenko"
-  description="Scripts decide what runs, AI agents do the work, I decide what ships. How my coding-agent system is built, governed and measured."
+  description="An engine that runs coding agents on a real product: three architecture decisions, requirements as a contract, proof per criterion, logs, patterns and open risks."
   wide
 >
   <!-- One icon set, one stroke style. Referenced with <use>; every use is aria-hidden. -->
@@ -199,26 +169,103 @@ const rulebook = [
   </svg>
 
   <header class="hero">
-    <h1>Scripts decide what runs. Agents do the work. I decide what ships.</h1>
-    <p class="lead">I run coding agents as an engineering system. Every failure is logged, and most become a rule, a check or a fix.</p>
+    <p class="lvl">Case · agent engineering system · Dec 2026</p>
+    <h1>One engineer, a team of coding agents, and gates they cannot talk past.</h1>
+    <p class="lead">I designed an engine that runs coding agents on my own machines and lands their work in a real product. Scripts decide what runs, agents do the work, and I am asked only where risk is real.</p>
     <ul class="facts">
-      {
-        hero.map((f) => (
-          <li>
-            <span class="fv">{f.value}</span>
-            <span class="fl">{f.label}</span>
-          </li>
-        ))
-      }
+      {hero.map((f) => (<li><span class="fv">{f.value}</span><span class="fl">{f.label}</span></li>))}
     </ul>
-    <p class="muted small">Snapshot 2026-12-04, all time (the first agent pull requests are from mid-November). Counted by script from GitHub.</p>
+    <p class="muted small">Counted from GitHub on 2026-12-17. The repositories are private; the samples on this page are copied from them, with machine names generalised.</p>
+    <nav class="toc" aria-label="On this page"><a href="#h-problem">Problem</a><a href="#h-system">System</a><a href="#h-dec">Decisions</a><a href="#done">Done</a><a href="#h-task">One task</a><a href="#h-gov">Rights</a><a href="#logs">Logs</a><a href="#patterns">Patterns</a><a href="#scale">Other products</a><a href="#h-grew">History</a><a href="#h-ev">Evidence</a><a href="#h-risk">Risks</a></nav>
   </header>
 
-  <!-- 1 · One task -->
+  <!-- 1 · Problem -->
+  <section class="sec" aria-labelledby="h-problem">
+    <span class="lvl">1 · Problem and constraints</span>
+    <h2 id="h-problem">Agents are fast. Left alone, they skip steps and grade their own work.</h2>
+    <div class="cards quad">
+      {constraints.map((c) => (<div class="card"><p class="lab accent">{c.h}</p><p>{c.p}</p></div>))}
+    </div>
+  </section>
+
+  <!-- 2 · The system -->
+  <section class="sec" aria-labelledby="h-system">
+    <span class="lvl">2 · The system on one page</span>
+    <h2 id="h-system">GitHub is the only shared state</h2>
+    <p class="muted">Machines never talk to each other. Every task, lease, review and decision is a record in GitHub.</p>
+    <div class="diagram-scroll" tabindex="0" role="region" aria-label="Architecture diagram, scrolls sideways on small screens">
+      <svg class="diagram" viewBox="0 0 852 470" role="img" aria-labelledby="arch-title arch-desc">
+        <title id="arch-title">System context: me, lead agent, GitHub, two machines, product CI</title>
+        <desc id="arch-desc">I give goals to the lead agent and approve risky changes in GitHub. The lead agent fills the queue and promotes green batches. Two machines take tasks from GitHub and return pull requests. The reviewer agent reviews risky pull requests. CI runs on a batch branch before main moves.</desc>
+        <defs>
+          <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah"></path></marker>
+        </defs>
+        <g class="arrows">
+          <line x1="190" y1="80" x2="320" y2="80" marker-end="url(#arrowhead)"></line>
+          <line x1="426" y1="112" x2="426" y2="176" marker-end="url(#arrowhead)"></line>
+          <line x1="107" y1="112" x2="326" y2="200" marker-end="url(#arrowhead)"></line>
+          <line x1="244" y1="250" x2="322" y2="250" marker-end="url(#arrowhead)"></line>
+          <line x1="608" y1="250" x2="530" y2="250" marker-end="url(#arrowhead)"></line>
+          <line x1="426" y1="320" x2="426" y2="372" marker-end="url(#arrowhead)"></line>
+        </g>
+        <g class="arrow-labels">
+          <text x="255" y="70" text-anchor="middle">goal, risk</text>
+          <text x="436" y="150">queue, promote</text>
+          <text x="150" y="172" text-anchor="middle">/approve on risky PRs</text>
+          <text x="283" y="240" text-anchor="middle">PRs</text>
+          <text x="569" y="240" text-anchor="middle">reviews</text>
+          <text x="436" y="352">batch → full CI → main</text>
+        </g>
+        <g class="box box-me"><rect x="24" y="48" width="166" height="64" rx="10"></rect><use href="#i-me" x="38" y="64" width="32" height="32"></use><text x="80" y="76"><tspan class="b">Me</tspan><tspan x="80" dy="20">goals · risk only</tspan></text></g>
+        <g class="box box-node"><rect x="326" y="48" width="200" height="64" rx="10"></rect><use href="#i-robot" x="340" y="64" width="32" height="32"></use><text x="382" y="76"><tspan class="b">Lead agent</tspan><tspan x="382" dy="20">orders · promote</tspan></text></g>
+        <g class="box box-hub"><rect x="326" y="180" width="200" height="140" rx="10"></rect><use href="#i-doc" x="340" y="200" width="32" height="32"></use><text x="382" y="214"><tspan class="b">GitHub</tspan><tspan x="382" dy="22">task queue, leases</tspan><tspan x="382" dy="20">pull requests</tspan><tspan x="382" dy="20">reviews by identity</tspan><tspan x="382" dy="20">decision log</tspan></text></g>
+        <g class="box box-node"><rect x="24" y="190" width="220" height="120" rx="10"></rect><use href="#i-computer" x="38" y="206" width="32" height="32"></use><text x="80" y="218"><tspan class="b">Machine A · Machine B</tspan><tspan x="80" dy="22">engineer agents</tspan><tspan x="80" dy="20">exit checks</tspan><tspan x="80" dy="20">CI runner (B)</tspan></text></g>
+        <g class="box box-node"><rect x="608" y="190" width="220" height="120" rx="10"></rect><use href="#i-robot" x="622" y="206" width="32" height="32"></use><text x="664" y="218"><tspan class="b">Reviewer agent</tspan><tspan x="664" dy="22">fresh context</tspan><tspan x="664" dy="20">risky paths only</tspan><tspan x="664" dy="20">own identity</tspan></text></g>
+        <g class="box box-me"><rect x="326" y="376" width="200" height="64" rx="10"></rect><use href="#i-check" x="342" y="392" width="32" height="32"></use><text x="386" y="404"><tspan class="b">Product</tspan><tspan x="386" dy="20">main, users</tspan></text></g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 3 · Decisions -->
+  <section class="sec" aria-labelledby="h-dec">
+    <span class="lvl">3 · Three decisions</span>
+    <h2 id="h-dec">What I chose, and what I gave up for it</h2>
+    {decisions.map((d) => (
+      <article class="card adr">
+        <h3 class="card-h"><span class="adr-id">{d.id}</span> {d.title}</h3>
+        <dl class="adr-grid">
+          <div><dt class="lab muted">Instead of</dt><dd>{d.alt}</dd></div>
+          <div><dt class="lab muted">Why</dt><dd>{d.why}</dd></div>
+          <div><dt class="lab gave">Gave up</dt><dd>{d.cost}</dd></div>
+          <div><dt class="lab accent">Evidence</dt><dd>{d.proof}</dd></div>
+        </dl>
+      </article>
+    ))}
+  </section>
+
+
+  <!-- Requirements and done -->
+  <section class="sec" id="done" aria-labelledby="h-done">
+    <span class="lvl">4 · Requirements and done</span>
+    <h2 id="h-done">"Done" is a list of checks, not the agent's word</h2>
+    <p class="muted">A task enters the queue only as a contract. The agent has to prove each line of it, and every gate after that can send it back.</p>
+    <div class="cards two">
+      <div class="card"><p class="lab accent">A real order</p><pre class="sample"><code>{orderSample}</code></pre></div>
+      <div class="card"><p class="lab accent">A real pull request from the engineer agent</p><pre class="sample"><code>{proofSample}</code></pre></div>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Gates, scrolls sideways on small screens">
+      <table class="gates">
+        <thead><tr><th scope="col">Gate</th><th scope="col">Who</th><th scope="col">What it checks</th><th scope="col">If it fails</th></tr></thead>
+        <tbody>{gates.map((g) => (<tr><th scope="row">{g.gate}</th><td>{g.who}</td><td>{g.checks}</td><td>{g.fail}</td></tr>))}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5 · One task -->
   <section class="sec" aria-labelledby="h-task" data-onetask>
-    <span class="lvl">1 · One task</span>
-    <h2 id="h-task">From task to merge in seven steps</h2>
-    <p class="muted">I describe what to build. A timer hands the work to AI agents one step at a time. I approve the result.<span class="js-only" hidden> Select a step, or run a whole task.</span></p>
+    <span class="lvl">5 · One task</span>
+    <h2 id="h-task">From goal to main in seven steps</h2>
+    <p class="muted">Each step has an owner and a rule that stops it.<span class="js-only" hidden> Select a step, or run a whole task.</span></p>
     <ul class="legend" aria-label="Legend">
       <li><svg class="ic" aria-hidden="true"><use href="#i-me"></use></svg> Me</li>
       <li><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg> Script: plain code, no AI</li>
@@ -264,7 +311,7 @@ const rulebook = [
     </ol>
 
     <div class="scenarios-static" data-scenarios>
-      <h3>Three example runs</h3>
+      <h3>Four example runs</h3>
       {
         scenarios.map((s) => (
           <div class="scn-static">
@@ -280,105 +327,59 @@ const rulebook = [
     </div>
   </section>
 
-  <!-- 2 · The system -->
-  <section class="sec" aria-labelledby="h-system">
-    <span class="lvl">2 · The system</span>
-    <h2 id="h-system">Two computers, one shared record</h2>
-    <p class="muted">The agents live on two home computers. Everything they do is recorded in GitHub.</p>
-    <div class="diagram-scroll" tabindex="0" role="region" aria-label="Architecture diagram, scrolls sideways on small screens">
-      <svg class="diagram" viewBox="0 0 852 430" role="img" aria-labelledby="arch-title arch-desc">
-        <title id="arch-title">Architecture: me, two home computers, GitHub, phone</title>
-        <desc id="arch-desc">GitHub sits in the middle. I send specs and merges to GitHub. Computer A takes tasks from GitHub and sends back code changes and reviews. Computer B takes test jobs from GitHub and sends back test results. Computer A sends alerts to my phone.</desc>
-        <defs>
-          <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M0 0 L10 5 L0 10 z" class="ah"></path>
-          </marker>
-        </defs>
-        <g class="arrows">
-          <line x1="426" y1="80" x2="426" y2="172" marker-end="url(#arrowhead)"></line>
-          <line x1="244" y1="208" x2="322" y2="208" marker-end="url(#arrowhead)"></line>
-          <line x1="326" y1="240" x2="248" y2="240" marker-end="url(#arrowhead)"></line>
-          <line x1="608" y1="208" x2="530" y2="208" marker-end="url(#arrowhead)"></line>
-          <line x1="526" y1="240" x2="604" y2="240" marker-end="url(#arrowhead)"></line>
-          <path d="M134 304 L134 384 L322 384" marker-end="url(#arrowhead)"></path>
-        </g>
-        <g class="arrow-labels">
-          <text x="436" y="130">specs, merge</text>
-          <text x="284" y="198" text-anchor="middle">changes</text>
-          <text x="286" y="258" text-anchor="middle">tasks</text>
-          <text x="568" y="198" text-anchor="middle">test results</text>
-          <text x="566" y="258" text-anchor="middle">jobs</text>
-          <text x="228" y="376" text-anchor="middle">alerts</text>
-        </g>
-        <g class="box box-me">
-          <rect x="306" y="8" width="240" height="72" rx="10"></rect>
-          <use href="#i-me" x="320" y="28" width="32" height="32"></use>
-          <text x="362" y="40"><tspan class="b">Me</tspan><tspan x="362" dy="20">specs · approvals · merge</tspan></text>
-        </g>
-        <g class="box box-node">
-          <rect x="24" y="144" width="220" height="160" rx="10"></rect>
-          <use href="#i-computer" x="38" y="208" width="32" height="32"></use>
-          <text x="80" y="186"><tspan class="b">Computer A · 24/7</tspan><tspan x="80" dy="21">Timer script</tspan><tspan x="80" dy="21">3 AI agents: builder,</tspan><tspan x="80" dy="19">reviewer, product</tspan><tspan x="80" dy="21">Logs and backups</tspan></text>
-        </g>
-        <g class="box box-hub">
-          <rect x="326" y="176" width="200" height="96" rx="10"></rect>
-          <use href="#i-doc" x="340" y="208" width="32" height="32"></use>
-          <text x="384" y="202"><tspan class="b">GitHub</tspan><tspan x="384" dy="20">task queue</tspan><tspan x="384" dy="20">code changes</tspan><tspan x="384" dy="20">test results</tspan></text>
-        </g>
-        <g class="box box-node">
-          <rect x="608" y="144" width="220" height="160" rx="10"></rect>
-          <use href="#i-computer" x="622" y="208" width="32" height="32"></use>
-          <text x="664" y="208"><tspan class="b">Computer B</tspan><tspan x="664" dy="21">Runs the automated</tspan><tspan x="664" dy="19">tests</tspan><tspan x="664" dy="21">Trial runs of the</tspan><tspan x="664" dy="19">new engine</tspan></text>
-        </g>
-        <g class="box box-me">
-          <rect x="326" y="352" width="200" height="64" rx="10"></rect>
-          <use href="#i-phone" x="342" y="368" width="32" height="32"></use>
-          <text x="386" y="378"><tspan class="b">Phone</tspan><tspan x="386" dy="20">alerts</tspan></text>
-        </g>
-      </svg>
-    </div>
-    <ul class="diagram-text">
-      <li><strong>Me:</strong> specs, approvals and merges, through GitHub.</li>
-      <li><strong>Computer A (on 24/7):</strong> the timer script, three AI agents (builder, reviewer, product), logs and backups. Takes tasks from GitHub, sends back code changes and reviews, sends alerts to my phone.</li>
-      <li><strong>GitHub:</strong> the shared record: task queue, code changes, test results.</li>
-      <li><strong>Computer B:</strong> runs the automated tests for GitHub and the trial runs of the new engine.</li>
-    </ul>
-  </section>
-
-  <!-- 3 · Governance -->
+  <!-- 5 · Governance -->
   <section class="sec" aria-labelledby="h-gov">
-    <span class="lvl">3 · Governance</span>
-    <h2 id="h-gov">Who is allowed to do what</h2>
-    <p class="muted">Agents get the smallest set of rights that lets them work. The rules are written down, enforced by code, and changed only through a reviewed pull request that I merge.</p>
+    <span class="lvl">6 · Who may do what</span>
+    <h2 id="h-gov">Five roles, three GitHub identities</h2>
+    <p class="muted">Rights are enforced by code and identity, not by the prompt. Changing a rule is itself a risky change.</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="Permission matrix, scrolls sideways on small screens">
       <table class="matrix">
-        <thead>
-          <tr><th scope="col">Action</th><th scope="col">Me</th><th scope="col">Timer script</th><th scope="col">Builder agent</th><th scope="col">Reviewer agent</th></tr>
-        </thead>
+        <thead><tr><th scope="col">Action</th>{roles.map((r) => <th scope="col">{r}</th>)}</tr></thead>
         <tbody>
-          {
-            matrix.map((r) => (
-              <tr>
-                <th scope="row">{r.action}</th>
-                {r.cells.map((c) => <td class={`c-${c}`}>{cellText[c]}</td>)}
-              </tr>
-            ))
-          }
+          {matrix.map((r) => (<tr><th scope="row">{r.action}</th>{r.cells.map((c) => <td class={`c-${c}`}>{cellText[c]}</td>)}</tr>))}
         </tbody>
       </table>
     </div>
+  </section>
+
+
+  <!-- Logs -->
+  <section class="sec" id="logs" aria-labelledby="h-logs">
+    <span class="lvl">7 · Logs</span>
+    <h2 id="h-logs">Every step leaves a line I can read on a phone</h2>
     <div class="cards">
-      <div class="card"><p class="lab accent">Limits</p><p>At most 6 agent starts per hour and 40 per day, per project.</p></div>
-      <div class="card"><p class="lab accent">Stop rules</p><p>Three failed checks in a row, or two hours with no commit: the agent stops and opens an issue for me.</p></div>
-      <div class="card"><p class="lab accent">Audit trail</p><p>The new engine logs every agent run with its role, model, engine version and a hash of its prompt and settings. Every change is a pull request.</p></div>
-      <div class="card"><p class="lab accent">Risk tiers</p><p>Docs-only changes can merge without me when that switch is on. Code needs a reviewer agent and me. System changes (the highest tier) need a written procedure, an independent verifier before and after, and my approval of the plan; lighter changes get checks after the work, or CI alone.</p></div>
+      {logs.map((c) => (<div class="card"><p class="lab accent">{c.h}</p><p>{c.p}</p></div>))}
+    </div>
+    <div class="card log-card"><p class="lab accent">One task in the log, Dec 17 (machine name generalised)</p><pre class="sample"><code>{logSample}</code></pre></div>
+  </section>
+
+  <!-- Patterns -->
+  <section class="sec" id="patterns" aria-labelledby="h-pat">
+    <span class="lvl">8 · Approaches and patterns</span>
+    <h2 id="h-pat">What I took from known approaches, and what I left out</h2>
+    <p class="muted">Compared against Factory, BMAD and GSD on Dec 17: the engine had 8 of 12 of their mechanisms. The missing one, checking the goal after the code, was added the same day.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Patterns, scrolls sideways on small screens">
+      <table class="gates">
+        <thead><tr><th scope="col">Approach</th><th scope="col">Used</th><th scope="col">How it looks here</th><th scope="col">Why</th></tr></thead>
+        <tbody>{patterns.map((p) => (<tr><th scope="row">{p.name}</th><td>{p.use}</td><td>{p.how}</td><td>{p.why}</td></tr>))}</tbody>
+      </table>
     </div>
   </section>
 
-  <!-- 4 · How it grew -->
+  <!-- Portability -->
+  <section class="sec" id="scale" aria-labelledby="h-scale">
+    <span class="lvl">9 · Other products</span>
+    <h2 id="h-scale">A new product connects without changing the engine</h2>
+    <div class="cards">
+      {portable.map((c) => (<div class="card"><p class="lab accent">{c.h}</p><p>{c.p}</p></div>))}
+    </div>
+    <p class="muted">Today it runs on two products: a mobile app and the engine itself, which lands its own small changes through the same gates. A third product with another stack is the next test.</p>
+  </section>
+
+  <!-- 10 · How it grew -->
   <section class="sec" aria-labelledby="h-grew" data-versions>
-    <span class="lvl">4 · How it grew</span>
-    <h2 id="h-grew">Three versions in five weeks</h2>
+    <span class="lvl">10 · How it grew</span>
+    <h2 id="h-grew">Four versions, each born from a limit of the last</h2>
     <p class="muted">Each version exists because the previous one hit a limit.</p>
     <div class="ver-row js-only" role="group" aria-label="Versions" hidden></div>
     {
@@ -403,115 +404,33 @@ const rulebook = [
     }
   </section>
 
-  <!-- 5 · What failures taught -->
-  <section class="sec" aria-labelledby="h-fail">
-    <span class="lvl">5 · What failures taught</span>
-    <h2 id="h-fail">26 failures logged, 19 fixed in merged code</h2>
-    <p class="muted">Each failure is written down; most become a rule, a check or a code fix. Four more fixes wait in an open pull request; three entries are still open.</p>
-    <div class="cards two">
-      <div class="card">
-        <p class="lab muted" id="fail-title">Failures logged, by period</p>
-        <ol class="bars" aria-labelledby="fail-title">
-          {
-            failures.map((f) => (
-              <li>
-                <strong>{f.n}</strong>
-                <span class="bar" style={`height:${((f.n / failMax) * 8).toFixed(2)}rem`} aria-hidden="true"></span>
-                <span class="bar-label">{f.when}<br />{f.what}</span>
-              </li>
-            ))
-          }
-        </ol>
-      </div>
-      <div class="card">
-        <p class="lab muted">The rulebook grew with them</p>
-        <ul class="growth">
-          {
-            rulebook.map((r) => (
-              <li>
-                <span class="g-head"><span>{r.label}</span><strong>{r.from} → {r.to}</strong></span>
-                <span class="g-track" aria-hidden="true">
-                  <span class="g-from" style={`width:${Math.round((r.from / r.to) * 100)}%`}></span>
-                </span>
-              </li>
-            ))
-          }
-        </ul>
-        <p class="muted small">2026-11-05 → 2026-12-04. The dark part of each bar is the starting value.</p>
-      </div>
-    </div>
+  <!-- 7 · Evidence -->
+  <section class="sec" aria-labelledby="h-ev">
+    <span class="lvl">11 · Evidence and cost</span>
+    <h2 id="h-ev">Measured against a baseline, with a deadline to drop what does not pay</h2>
+    <ul class="facts">
+      {evidence.map((f) => (<li><span class="fv">{f.v}</span><span class="fl">{f.l}</span></li>))}
+    </ul>
   </section>
 
-  <!-- 6 · For engineers -->
-  <section class="sec" aria-labelledby="h-eng">
-    <span class="lvl">6 · For engineers</span>
-    <h2 id="h-eng">The details, if you want them</h2>
-
-    <details class="more">
-      <summary>What I am improving now</summary>
-      <div class="cards">
-        <div class="card">
-          <h3 class="card-h">My own response time</h3>
-          <p class="big">82.5 min</p>
-          <p class="muted">Median wait for me per episode, and 633 minutes of waiting per working day, in a three-day sample. Next target: bring both down.</p>
-        </div>
-        <div class="card">
-          <h3 class="card-h">Testing the reviewer itself</h3>
-          <p class="muted">The reviewer approves 86% of pull requests on the first pass and sent 14 back. Next: score it on pull requests with planted defects, so the approval rate means quality, not speed.</p>
-        </div>
-        <div class="card">
-          <h3 class="card-h">Engine as a product</h3>
-          <span class="g-track" aria-hidden="true"><span class="g-from" style="width:62%"></span></span>
-          <p class="muted">8 of 13 phases done. First supervised run on a second project: 2 pull requests merged, 6 to 8 manual actions per task. Goal: zero.</p>
-        </div>
-      </div>
-    </details>
-
-    <details class="more">
-      <summary>The harness: what surrounds the model</summary>
-      <div class="cards">
-        <div class="card"><p class="lab accent">Prompts are versioned code</p><p>Each role is a prompt file plus settings, changed by pull request. Every run records a hash of both, so a change in results can be traced to a change in the prompt.</p></div>
-        <div class="card"><p class="lab accent">Permissions per role</p><p>Each role gets its own allow and deny list of commands. The reviewer cannot commit or push; no role can merge or call the GitHub API directly. The script passes the list to every session as its settings, so the tool enforces it, not the prompt.</p></div>
-        <div class="card"><p class="lab accent">Facts by script, judgment by model</p><p>Status, counts and check results come from scripts. The model reads them and decides. A check that could not run is reported as not checked, never as passed.</p></div>
-        <div class="card"><p class="lab accent">Model matched to the job</p><p>Sonnet writes code, Opus reviews, Haiku runs light checks on low-risk changes. The strongest model is spent where a miss costs most.</p></div>
-        <div class="card"><p class="lab accent">Tokens are measured</p><p>Token use is logged per role. In one day the builder agent wrote 224K output tokens and read 30.8M tokens from the prompt cache.</p></div>
-      </div>
-    </details>
-
-    <details class="more">
-      <summary>Four agentic patterns, as built</summary>
-      <div class="cards">
-        <div class="card"><p class="lab accent">Reflection</p><p>A reviewer with a clean context critiques every pull request; the builder gets up to three rounds to fix it.</p></div>
-        <div class="card"><p class="lab accent">Planning</p><p>Every task has a definition of done. The builder writes its plan in the pull request before the code is judged against it.</p></div>
-        <div class="card"><p class="lab accent">Tool use</p><p>Scripts gather facts and run checks; the model judges. Each role has a list of commands it may call.</p></div>
-        <div class="card"><p class="lab accent">Multi-agent</p><p>Builder, reviewer and product roles run as separate sessions with different models and permissions. A script, not a model, hands work between them.</p></div>
-      </div>
-    </details>
-
-    <details class="more">
-      <summary>Claude Code building blocks: skills, commands, sub-agents, hooks</summary>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Building blocks, scrolls sideways on small screens">
-        <table>
-          <thead><tr><th scope="col">Block</th><th scope="col">Examples</th><th scope="col">What it gives</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">12 CLAUDE.md<br /><span class="muted">standing instructions</span></th><td>One global file, one shared by all projects, one per repository</td><td>Every session starts from the same rules. A lesson learned once is not relearned.</td></tr>
-            <tr><th scope="row">22 skills<br /><span class="muted">packaged procedures</span></th><td><code>make</code> (infrastructure change by procedure), <code>spec-writer</code></td><td>A multi-step job is written once and runs the same way every time.</td></tr>
-            <tr><th scope="row">20 commands<br /><span class="muted">one-word entry points</span></th><td><code>/verify</code>, <code>/feature</code></td><td>Routine steps start the same way for me and for agents.</td></tr>
-            <tr><th scope="row">11 sub-agents<br /><span class="muted">narrow specialists</span></th><td><code>verifier</code>, <code>security-reviewer</code>, <code>fact-reviewer</code></td><td>A second opinion with a clean context and fewer permissions than the agent it checks.</td></tr>
-            <tr><th scope="row">35 hooks<br /><span class="muted">code that runs around tool calls</span></th><td><code>merge-gate</code>, <code>call-limit</code>, <code>session-end</code></td><td>Rules enforced by code instead of by asking the model. A gate stopped a push with no branch named on Nov 8.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </details>
+  <!-- 8 · Risks and questions -->
+  <section class="sec" aria-labelledby="h-risk">
+    <span class="lvl">12 · Open risks and likely questions</span>
+    <h2 id="h-risk">What is not solved yet</h2>
+    <div class="cards">
+      {risks.map((c) => (<div class="card"><p class="lab gave">{c.h}</p><p>{c.p}</p></div>))}
+    </div>
+    <h3>Questions I usually get</h3>
+    {faq.map((f) => (<details class="more"><summary>{f.q}</summary><p>{f.a}</p></details>))}
   </section>
 
   <div class="cta">
     <a class="btn btn-primary" href={profile.links.booking} rel="noopener" data-track="book-call:how-i-work">Book a 30-min call</a>
-    <a href={`${base}/work/platform/`}>Case study: agent platform with a verifier</a>
-    <a href={`${base}/work/jev/`}>Case study: LLM router with evals</a>
+    <a href={`${base}/cv/`}>CV</a>
   </div>
-  <p class="muted small">Most repositories behind this page are private; counts come from them by script, names and contents stay private.</p>
+  <p class="muted small">The repositories behind this page are private; counts come from them by script, names and contents stay private.</p>
 </Base>
+
 
 <script>
   // Progressive enhancement: without JS every step, version and scenario is a static list above.
@@ -1268,4 +1187,16 @@ const rulebook = [
       transition: none;
     }
   }
+  .toc { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin-top: 1rem; font-size: 0.9rem; }
+  .sample { margin: 0; padding: 0.75rem; overflow-x: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: 0.8rem; line-height: 1.45; white-space: pre; }
+  .log-card { margin-top: 0.75rem; }
+  .gates { margin-top: 1rem; }
+  .gates td, .gates th { vertical-align: top; }
+  .cards.quad { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+  .adr { margin-top: 1rem; }
+  .adr-id { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 6px; background: var(--accent); color: var(--bg); margin-right: 0.35rem; vertical-align: 0.15em; }
+  .adr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem 1.25rem; margin: 0.75rem 0 0; }
+  .adr-grid dd { margin: 0.2rem 0 0; }
+  .gave { color: #8a3a06; }
+  :global([data-theme='dark']) .gave { color: #f59e0b; }
 </style>

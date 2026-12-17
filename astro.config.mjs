@@ -11,6 +11,11 @@ export default defineConfig({
   integrations: [react(), mdx(), sitemap()],
   // renamed cases: old URLs keep working
   redirects: {
-    '/work/status-board': '/portfolio/work/uptime/',
+    '/work/status-board': '/portfolio/how-i-work/',
+    '/work': '/portfolio/',
+    '/work/platform': '/portfolio/how-i-work/#h-grew',
+    '/work/uptime': '/portfolio/how-i-work/',
+    '/work/babyloop': '/portfolio/how-i-work/',
+    '/stack': '/portfolio/cv/',
   },
 });
