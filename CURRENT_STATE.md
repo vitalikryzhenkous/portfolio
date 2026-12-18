@@ -13,6 +13,5 @@ How I work becomes one clean walkthrough for architects and leads. Previous stat
 - Home card for the engine; llms.txt; og.json and the How I work preview image; a11y test list.
 
 ## Left
-- After merge and deploy: live check, tag v4.0.0, CHANGELOG.md entry; publish root-site (scripts/publish-root-site.sh) for llms.txt.
+- Merged 2026-12-18 (#45), deploy run green; CHANGELOG entry added. Owner: tag v4.0.0 on 36a76d0, publish root-site (scripts/publish-root-site.sh) for llms.txt, live check in a browser.
 - Numbers to recount at release: tokens per merged PR, my median wait time (baseline 82.5 min, Nov).
-- CV PDFs still link to removed case pages? Check `scripts/build-cv.py` output before the next CV build.
