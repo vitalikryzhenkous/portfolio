@@ -29,7 +29,7 @@ npm run test:a11y   # Playwright + axe-core, tests/a11y.spec.ts (5 тестов,
 Требует браузер и запущенный сайт; не запускалось (2026-11-09). CI (`deploy.yml`): последние 5 запусков success, 2026-11-06..2026-11-07 (facts.yaml).
 
 ## Layout
-- `src/` — страницы (`src/pages/work/*.mdx`), компоненты, данные (`src/data/`)
+- `src/` — страницы (`src/pages/*.astro`, разбор `src/pages/work/jev.mdx`), компоненты, данные (`src/data/`)
 - `data/snapshots/` — датированные снимки чисел; `data/handoff/` — заметки передачи
 - `scripts/` — сборка CV/OG, `forbidden.sh`, `snapshot.sh`, публикация root-site
 - `root-site/` — корневой сайт (robots.txt, llms.txt, redirect)

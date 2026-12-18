@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 // WCAG 2.2 AA (and below) on every page, in both themes. A violation fails the build.
-const PAGES = ['', 'work/', 'how-i-work/', 'work/jev/', 'work/platform/', 'work/babyloop/', 'work/uptime/', 'stack/', 'cv/'];
+const PAGES = ['', 'how-i-work/', 'work/jev/', 'cv/'];
 const THEMES = ['light', 'dark'] as const;
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -29,30 +29,14 @@ test('skip link moves focus to main content', async ({ page }) => {
   await expect(page.locator('main')).toBeFocused();
 });
 
-test('replay steps forward and back from the keyboard', async ({ page }) => {
-  await page.goto('work/platform/');
-  const replay = page.getByRole('region', { name: /Replay/ });
-  await replay.scrollIntoViewIfNeeded();
-  await page.waitForSelector('astro-island:not([ssr])', { state: 'attached' });
-  const log = replay.getByRole('list', { name: 'Event log' }).locator('> li');
-  const next = replay.getByRole('button', { name: 'Next ▶' });
-  await expect(async () => {
-    const before = await log.count();
-    await next.focus();
-    await page.keyboard.press('Enter');
-    await expect(log).toHaveCount(before + 1, { timeout: 500 });
-  }).toPass({ timeout: 10_000 });
-  await replay.getByRole('button', { name: '◀ Back' }).click();
-  await expect(replay.getByRole('list', { name: 'Phases' }).locator('> li')).toHaveCount(6);
-});
-
-test('case cards are clickable anywhere, with one link each', async ({ page }) => {
-  await page.goto('work/');
-  const card = page.locator('.card-link').first();
+test('work cards are clickable anywhere, with one link each', async ({ page }) => {
+  await page.goto('');
+  const card = page.locator('.card-link', { has: page.getByRole('link', { name: /An engine that runs coding agents/ }) });
   const links = card.getByRole('link');
   await expect(links).toHaveCount(1);
+  await card.scrollIntoViewIfNeeded();
   const box = await card.boundingBox();
   if (!box) throw new Error('card not rendered');
   await page.mouse.click(box.x + 12, box.y + box.height - 12); // bottom-left corner, away from the title
-  await expect(page).toHaveURL(/\/work\/[a-z-]+\/$/);
+  await expect(page).toHaveURL(/\/how-i-work\/$/);
 });

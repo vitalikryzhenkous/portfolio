@@ -9,33 +9,13 @@
       "title": "jev — a privacy-first LLM router on a CPU box",
       "kicker": "Case study · Applied AI"
     },
-    "work-platform": {
-      "title": "An agent platform with an independent verifier",
-      "kicker": "Case study · Agentic systems"
-    },
     "how-i-work": {
-      "title": "How I work: rules, executor, independent verifier, record",
+      "title": "How I work: an engine for coding agents, gates, proof",
       "kicker": "How I work"
-    },
-    "stack": {
-      "title": "Stack — professional experience and my projects",
-      "kicker": "Technologies"
     },
     "cv": {
       "title": "CV — Full-Stack Engineer · Applied AI",
       "kicker": "Download or print"
-    },
-    "work": {
-      "title": "Case studies: a privacy-first LLM router and an agent platform",
-      "kicker": "Case studies"
-    },
-    "work-babyloop": {
-      "title": "babyloop — shipping a mobile app with an agent team",
-      "kicker": "Case study · AI-assisted product engineering"
-    },
-    "work-uptime": {
-      "title": "Uptime — a status board for coding agents",
-      "kicker": "Case study · Agent operations"
     }
   }
 }
