@@ -6,7 +6,7 @@
 ## Pages
 - [Home](https://vitalikryzhenkous.github.io/portfolio/): summary, Applied AI work, open-source contributions, contact
 - [jev — a privacy-first LLM router on a CPU box](https://vitalikryzhenkous.github.io/portfolio/work/jev/): local-first routing on a CPU box, preregistered evals, decisions by data
-- [How I work](https://vitalikryzhenkous.github.io/portfolio/how-i-work/): an engine that runs coding agents on a real product: problem, three decisions, requirements and proof, logs, patterns, risks
+- [How I work](https://vitalikryzhenkous.github.io/portfolio/how-i-work/): an engine that runs coding agents on a real product: problem, three decisions, requirements and proof, on-duty shifts on any machine, logs, patterns, risks
 - [CV](https://vitalikryzhenkous.github.io/portfolio/cv/): HTML CV and PDF (Full-Stack, Applied AI, Frontend)
 
 ## Contact
