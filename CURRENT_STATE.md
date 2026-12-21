@@ -1,3 +1,23 @@
+# CURRENT_STATE — site-v4.1 (How I work brought to engine arch v30)
+
+Task (owner, 2026-12-21): bring How I work in line with the changes to the machines and the engine logic since v4 (engine arch v20 → v30).
+
+## Done in this PR
+- Hero recounted from GitHub on 2026-12-21: 104 merged PRs in 8 days, 30 architecture versions, 12 changes landed by the engine itself (9 under the engineer App).
+- On-duty shifts on any machine (v27, v28): Queue step, constraints, system diagram, FAQ; new version v5 in "How it grew".
+- Rulesets on both repositories (v21, v25) and the lead agent bypass of required checks: D2, risks.
+- Captain answer = Approve in a GitHub review, PR assigned to me (v26, #115): steps, scenario, D3, patterns, diagram label.
+- Proof gap goes to the reviewer (v24), fix round and diff guard (v22): steps and gates table; guardrails pattern.
+- Morning summary at 07:00, phone view (inbox v3), weekly retro check (v29, v30): logs.
+- New open risk: red main longer than an hour.
+
+## Left
+- Owner: review, merge, live check; publish root-site for llms.txt.
+- Not run here: a11y Playwright tests (no browser in the cloud session). Build and forbidden.sh green.
+- Numbers still to recount: tokens per merged PR (Dec 17), my median wait (baseline 82.5 min, Nov).
+
+---
+
 # CURRENT_STATE — site-v4 (How I work as the interview walkthrough)
 
 Task (owner, 2026-12-17): bring the site in line with the current agent engine; no extra tabs; case studies folded in;
