@@ -1,3 +1,25 @@
+# CURRENT_STATE — site-v4.2 (How I work: results and cost, engine arch v45)
+
+Task (owner, 2026-12-23): show the engine changes, metrics and results as of 2026-12-23 (comparison by GitHub, 09:30 UTC, from the owner's research chat). Draft PR: owner picks what stays.
+
+## Done in this PR
+- Recheck at 10:25 UTC against GitHub and argo main (after PR #222): hero is median engineer PR → main 19 h → 1.4 h, 11 of 21 merged by the lead agent (was 2 of 39), 42 architecture versions.
+- Recheck fixes: only one screen has been graded so far (not "1 of 10 passed"); red main 1 of 100 without the old baseline (all 9 red runs fell within about two hours on Dec 10); scheduled promote 0 of 8 → 5 of 6; queue limit is per project; engineer tools described as "none for the web or GitHub".
+- Not recounted (from the research chat): cost per PR, 174 of 334, 21 of 94, reviewer 10 vs 8 of 12.
+- Lead agent merges code, screens and thread PRs after green CI + reviewer approval (v34–v36, v42); fast path; triage every 10 min (v31, v40); screen grading from frames (v37, v41); engineer under its own OS account on one machine (v35); second-opinion model removed (v33).
+- Evidence and a new "What it costs" block, with the honest minuses; no claim of beating plain Claude.
+- History v6, risks, FAQ, rights matrix, gates, patterns, diagram labels.
+
+- Failover (v44, from the owner's argo balancer page): "When a machine goes off" in section 2, six timelines with a switch (all six listed without JS) and a who-does-what table; steps, logs, FAQ, history and a new risk updated. Takeover of landing is marked as proven only in tests.
+- My boundary per v45: merge rules, database schema, data, access rights, new packages, CI. Architecture versions: 45.
+
+## Left
+- After a real outage of machine A: drop the "proven only in tests" note and the "Landing takeover" risk.
+- Owner: choose what to show, merge, publish root-site for llms.txt.
+- Screen grading verdict on Dec 29; same-task comparison with plain Claude.
+
+---
+
 # CURRENT_STATE — site-v4.1 (How I work brought to engine arch v30)
 
 Task (owner, 2026-12-21): bring How I work in line with the changes to the machines and the engine logic since v4 (engine arch v20 → v30).
