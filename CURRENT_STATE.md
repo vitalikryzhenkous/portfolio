@@ -14,7 +14,7 @@ Task (owner, 2026-12-23): show the engine changes, metrics and results as of 202
 - My boundary per v45: merge rules, database schema, data, access rights, new packages, CI. Architecture versions: 45.
 
 ## Left
-- After the engine fix for a cancelled CI run is merged: drop "not merged yet" from the "Landing takeover" risk. After a real power-off of machine A: drop the "not powered off" note.
+- After the engine fix for a cancelled CI run (merged Dec 23) works on the live machines: drop that bug from the "Landing takeover" risk. After a real power-off of machine A: drop the "not powered off" note.
 - Owner: choose what to show, merge, publish root-site for llms.txt.
 - Screen grading verdict on Dec 29; same-task comparison with plain Claude.
 
