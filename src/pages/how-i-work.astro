@@ -6,7 +6,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const hero = [
   { value: '19 h → 1.4 h', label: 'median from opening to main for merged engineer pull requests in the mobile app (Dec 18–21 vs Dec 22–23)' },
   { value: '11 of 21', label: 'engineer pull requests merged by the lead agent on Dec 22–23, against 2 of 39 on Dec 14–17' },
-  { value: '42', label: 'architecture versions, each a reviewed pull request with a rollback line' },
+  { value: '45', label: 'architecture versions, each a reviewed pull request with a rollback line' },
 ];
 const constraints = [
   { h: 'One person', p: 'I am the only human. Any step that waits for me is the bottleneck, so the design spends my attention only on risk.' },
@@ -35,26 +35,53 @@ const decisions = [
     id: 'D3',
     title: 'Who merges depends on the risk of the path, not on the size of the task',
     alt: 'Fixed tiers by task size, or me approving everything.',
-    why: 'Docs and backlog grooming merge by script. Code, screens and pull requests from my own Claude threads are merged by the lead agent after green CI and the reviewer\'s approval; a screen that can be compared with its old version also needs a frame grade of 4–5. Merge rules, migrations, data, CI and agent rules need my reply.',
+    why: 'Docs and backlog grooming merge by script. Code, screens and pull requests from my own Claude threads are merged by the lead agent after green CI and the reviewer\'s approval; a screen that can be compared with its old version also needs a frame grade of 4–5. Merge rules, database schema, data, access rights, new packages and CI need my reply.',
     cost: 'Three path lists to maintain per project; a wrong list is a silent hole, so the list itself is a risky path.',
     proof: 'Decision rule written in CODEOWNERS. A pull request that needs me is assigned to me, so my list is the Assigned filter in GitHub Mobile. Engineer PRs merged by the lead agent: 2 of 39 on Dec 14–17, 11 of 21 on Dec 22–23.',
   },
 ];
+// Failover scenarios. Thresholds are from the engine (silent 5 min, lease 20 min); lengths of shifts are illustrative.
+// bars: [machine, row, from, to, label, kind]; row 0 = heartbeat, 1 = shifts, 2 = landing; kind 'w' = waiting.
+type Bar = [number, number, number, number, string?, 'w'?];
+const failover: { name: string; say: string; events: [number, string][]; bars: Bar[]; shifts: string; landing: string; reviews: string; ci: string }[] = [
+  { name: 'Both on', say: 'Both machines take tasks, each its own. Machine A leads landing because it is first in the list.', events: [],
+    bars: [[0, 0, 0, 40], [0, 1, 0, 18, 'task 1'], [0, 1, 19, 40, 'task 3'], [0, 2, 0, 40, 'triage and landing every 10 min'], [1, 0, 0, 40], [1, 1, 0, 26, 'task 2'], [1, 1, 27, 40, 'task 4']],
+    shifts: 'A and B', landing: 'A', reviews: 'A and B', ci: 'A and B' },
+  { name: 'A goes off', say: 'After 5 minutes of silence B leads landing. Task 1 starts again on B once its lease runs out.', events: [[2, 'A goes off'], [7, 'B leads landing'], [22, 'lease of task 1 ends']],
+    bars: [[0, 0, 0, 2], [0, 1, 0, 2, ''], [0, 1, 2, 22, 'task 1 waits, up to 20 min', 'w'], [0, 2, 0, 2, ''], [1, 0, 0, 40], [1, 1, 0, 24, 'task 2'], [1, 1, 25, 40, 'task 1 again'], [1, 2, 2, 7, '', 'w'], [1, 2, 7, 40, 'triage and landing on B']],
+    shifts: 'B', landing: 'B, after 5 min', reviews: 'B; one started on A waits up to 20 min', ci: 'B' },
+  { name: 'A comes back', say: 'A takes tasks at once, but leads landing only after B has finished the one it started.', events: [[8, 'A is back'], [17, 'B finishes its landing']],
+    bars: [[0, 0, 8, 40], [0, 1, 9, 40, 'task 3'], [0, 2, 8, 17, 'waits for B', 'w'], [0, 2, 17, 40, 'triage and landing on A'], [1, 0, 0, 40], [1, 1, 0, 40, 'task 2'], [1, 2, 0, 17, 'landing already started']],
+    shifts: 'A and B', landing: 'A, after B finishes', reviews: 'A and B', ci: 'A and B' },
+  { name: 'B goes off', say: 'This happens most evenings. Landing does not stop; A also finishes the task B left.', events: [[2, 'B goes off'], [22, 'lease of task 2 ends']],
+    bars: [[0, 0, 0, 40], [0, 1, 0, 23, 'task 1'], [0, 1, 24, 40, 'task 2 again'], [0, 2, 0, 40, 'triage and landing every 10 min'], [1, 0, 0, 2], [1, 1, 0, 2, ''], [1, 1, 2, 22, 'task 2 waits, up to 20 min', 'w']],
+    shifts: 'A', landing: 'A, no pause', reviews: 'A; one started on B waits up to 20 min', ci: 'A' },
+  { name: 'A is overloaded', say: 'A finishes the shift it is on and takes no new one. The next tasks go to B.', events: [[6, 'CPU at 90% or temp disk full']],
+    bars: [[0, 0, 0, 40], [0, 1, 0, 16, 'task 1, end of shift'], [0, 1, 16, 40, 'takes no new shift', 'w'], [0, 2, 0, 40, 'triage and landing every 10 min'], [1, 0, 0, 40], [1, 1, 0, 12, 'task 2'], [1, 1, 13, 27, 'task 3'], [1, 1, 28, 40, 'task 4']],
+    shifts: 'B; A ends its own', landing: 'A', reviews: 'A and B', ci: 'A and B' },
+  { name: 'Both off', say: 'Everything stops, but the queue is safe in GitHub. The first machine that comes back goes on.', events: [[2, 'both go off'], [30, 'B comes back']],
+    bars: [[0, 0, 0, 2], [0, 1, 0, 2, ''], [0, 2, 0, 2, ''], [1, 0, 0, 2], [1, 1, 0, 2, ''], [1, 1, 2, 30, 'the queue waits in GitHub', 'w'], [1, 0, 30, 40], [1, 1, 31, 40, 'next task'], [1, 2, 31, 40, 'landing']],
+    shifts: 'stopped', landing: 'stopped', reviews: 'stopped', ci: 'stopped' },
+];
+const fx = (m: number) => 132 + m * 17.6;
+const fy = (n: number, row: number) => 46 + n * 126 + row * 36;
+const rowName = ['heartbeat', 'shifts', 'landing'];
+const beats = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 type Who = 'me' | 'script' | 'agent';
 const steps: { title: string; who: Who; chip: string; icon: string; what: string; stop: string }[] = [
   { title: 'Order', who: 'me', chip: 'Me', icon: 'me', what: 'I state the goal and the risk. A lead agent cuts it into tasks with "done when" criteria and file lists.', stop: 'A task without "done when" and files is not accepted into the queue.' },
-  { title: 'Queue', who: 'script', chip: 'Script', icon: 'clock', what: 'Every 10 minutes an on-duty script on each machine that is on starts a shift, but only if a task is ready and CI on main is green. The shift takes a free task with a 20-minute lease it must renew.', stop: 'Red main or too many unaccepted changes in flight (a limit per project): no shift, one line with the reason. An expired lease returns the task.' },
+  { title: 'Queue', who: 'script', chip: 'Script', icon: 'clock', what: 'Every 10 minutes an on-duty script on each machine that is on starts a shift, but only if a task is ready and CI on main is green. The shift takes a free task with a 20-minute lease it must renew.', stop: 'Red main or too many unaccepted changes in flight (a limit per project): no shift, one line with the reason. A machine at 90% CPU takes no new shift. An expired lease returns the task.' },
   { title: 'Engineer', who: 'agent', chip: 'AI agent', icon: 'robot', what: 'One Claude Code session, one task, six tools, none of them for the web or GitHub. It writes code and a "criterion → proof" block.', stop: 'Budget in minutes per task size. A red check gets one fix round in the same lease. An empty diff becomes a question, not a guess.' },
   { title: 'Exit checks', who: 'script', chip: 'Script', icon: 'check', what: 'Format auto-fix, checks on the touched files, forbidden paths. A diff guard flags skipped tests, removed assertions and files outside the task. Then a pull request.', stop: 'Red check or a forbidden path stops the task, reason in the log. Two attempts.' },
   { title: 'Reviewer', who: 'agent', chip: 'AI agent', icon: 'robot', what: 'A second agent with a fresh context reads every pull request of size M and L, reviewer paths and gaps in the proof, on the exact commit.', stop: 'Its verdict counts only from its own identity and only for that commit.' },
-  { title: 'Landing', who: 'script', chip: 'Script', icon: 'check', what: 'Every 10 minutes a triage pass sends back red CI and requested changes. A ready pull request with no screen and no risk goes straight to main on its own green CI; the rest are batched on a throw-away branch and the full CI runs once.', stop: 'Red batch: bisect, the guilty change goes back to the queue, the rest continue.' },
+  { title: 'Landing', who: 'script', chip: 'Script', icon: 'check', what: 'Every 10 minutes, on the first machine that is alive, a triage pass sends back red CI and requested changes. A ready pull request with no screen and no risk goes straight to main on its own green CI; the rest are batched on a throw-away branch and the full CI runs once.', stop: 'Red batch: bisect, the guilty change goes back to the queue, the rest continue.' },
   { title: 'Promote', who: 'agent', chip: 'Lead agent', icon: 'robot', what: 'The lead agent moves main to the green batch. Screens are compared before and after the change, and graded, before they enter a batch.', stop: 'Risky pull requests wait for my Approve on the exact commit; the batch does not wait for them.' },
 ];
 const scenarios: { name: string; seq: [number, string, 'info' | 'ok' | 'back' | 'stop'][] }[] = [
   { name: 'Everything passes', seq: [[0, 'I give a goal; tasks go into the queue.', 'info'], [1, 'A machine takes the task with a lease.', 'info'], [2, 'The engineer writes code and the proof block.', 'info'], [3, 'Exit checks pass; pull request opened.', 'ok'], [5, 'Batch built; full CI green.', 'ok'], [6, 'Lead agent promotes. At 07:00 the morning summary is on my phone.', 'ok']] },
   { name: 'Reviewer sends it back', seq: [[0, 'Task in the queue.', 'info'], [2, 'The engineer changes a risky path.', 'info'], [3, 'Exit checks pass.', 'ok'], [4, 'Reviewer: a criterion is not proven. Changes requested.', 'back'], [1, 'The task goes back to the queue with the comment.', 'info'], [2, 'Second attempt.', 'info'], [4, 'Reviewer approves this commit.', 'ok'], [5, 'Batch green.', 'ok'], [6, 'Promoted.', 'ok']] },
   { name: 'Red CI in a batch', seq: [[5, 'Batch of four changes; full CI is red.', 'back'], [5, 'Bisect: three changes are green without the fourth.', 'info'], [1, 'The guilty change goes back to the queue, its PR closed with the reason.', 'back'], [6, 'The other three are promoted.', 'ok']] },
-  { name: 'Risky change', seq: [[2, 'The engineer changes a database migration.', 'info'], [5, 'Landing marks it risky; it leaves the batch.', 'stop'], [6, 'The batch is promoted without it.', 'ok'], [0, 'I press Approve on the exact commit in GitHub Mobile; it rides the next batch.', 'ok']] },
+  { name: 'Risky change', seq: [[2, 'The engineer changes the database schema.', 'info'], [5, 'Landing marks it risky; it leaves the batch.', 'stop'], [6, 'The batch is promoted without it.', 'ok'], [0, 'I press Approve on the exact commit in GitHub Mobile; it rides the next batch.', 'ok']] },
 ];
 const roles = ['Me', 'Lead agent', 'Engineer', 'Reviewer', 'Scripts'];
 const matrix: { action: string; cells: ('yes' | 'no' | 'asks' | 'switch')[] }[] = [
@@ -64,7 +91,7 @@ const matrix: { action: string; cells: ('yes' | 'no' | 'asks' | 'switch')[] }[] 
   { action: 'Merge code and screens after CI and review', cells: ['yes', 'yes', 'no', 'no', 'no'] },
   { action: 'Move main to a green batch', cells: ['yes', 'yes', 'no', 'no', 'no'] },
   { action: 'Merge a risky change', cells: ['yes', 'no', 'no', 'no', 'no'] },
-  { action: 'Change merge rules, CI, agent rules, migrations or data', cells: ['yes', 'asks', 'no', 'no', 'no'] },
+  { action: 'Change merge rules, CI, database schema, data, access or packages', cells: ['yes', 'asks', 'no', 'no', 'no'] },
 ];
 const cellText = { yes: 'Yes', no: 'No', asks: 'Asks me', switch: 'If switched on' };
 const versions = [
@@ -73,7 +100,7 @@ const versions = [
   { id: 'v3', when: 'Nov 26', name: 'v3 · Standalone engine', does: 'Installs into a repository; roles as data; permissions per role.', limit: '6–8 manual actions per task on a second project; I merged everything.', next: 'Move merging off me.', tiles: [{ v: '8 of 13', l: 'build phases' }, { v: '19', l: 'failures logged' }, { v: '6–8', l: 'manual actions per task' }] },
   { id: 'v4', when: 'Dec 14', name: 'v4 · Lead agent and landing', does: 'Lead agent between me and the system; batch landing with full CI and bisect; role identities; risk by path.', limit: 'A shift ran once a day or when I said so, so ready tasks waited for the evening. Only I knew that main was red. GitHub refused the lead agent\'s promote under required checks, so I merged by hand.', next: 'Shifts start when there is work, on any machine.', tiles: [{ v: '73', l: 'pull requests merged in 4 days' }, { v: '20', l: 'architecture versions' }, { v: '~7M', l: 'tokens per merged pull request (to cut)' }] },
   { id: 'v5', when: 'Dec 19', name: 'v5 · On duty, on any machine', does: 'An on-duty script starts a shift within 10 minutes of an order on every machine that is on; two machines run two shifts and the lease splits the tasks. Branch rules on both repositories. A morning summary and a phone view with no model in the path.', limit: 'Work was fast, landing was not: a ready pull request without a screen waited 14.2 h for main (median), and I merged most of them by hand.', next: 'Let the lead agent merge, and keep only the merge rules for me.', tiles: [{ v: '≤ 10 min', l: 'from order to shift start, by design' }, { v: '30', l: 'architecture versions' }, { v: '2 of 2', l: 'repositories with branch rules' }] },
-  { id: 'v6', when: 'Dec 22 → now', name: 'v6 · The lead agent merges', does: 'Triage every 10 minutes; a fast path to main for ready pull requests without a screen or risk; pull requests from my own Claude threads go through the same gates; screens graded from before-and-after frames; the engineer under its own OS account; the second-opinion model removed after it failed its own test.', limit: 'Engineers often sit without tasks. Only one screen has been graded so far, so that part is unproven. The second machine still runs the engineer under the shared account.', next: 'A same-task comparison against plain Claude, before any claim that the system is better.', tiles: [{ v: '19 h → 1.4 h', l: 'median from engineer PR to main' }, { v: '11 of 21', l: 'engineer PRs merged by the lead agent' }, { v: '42', l: 'architecture versions' }] },
+  { id: 'v6', when: 'Dec 22 → now', name: 'v6 · The lead agent merges', does: 'Triage every 10 minutes; a fast path to main for ready pull requests without a screen or risk; pull requests from my own Claude threads go through the same gates; screens graded from before-and-after frames; the engineer under its own OS account; landing moves to the other machine when the first goes silent; the second-opinion model removed after it failed its own test.', limit: 'Engineers often sit without tasks. Only one screen has been graded so far, so that part is unproven. The second machine still runs the engineer under the shared account.', next: 'A same-task comparison against plain Claude, before any claim that the system is better.', tiles: [{ v: '19 h → 1.4 h', l: 'median from engineer PR to main' }, { v: '11 of 21', l: 'engineer PRs merged by the lead agent' }, { v: '45', l: 'architecture versions' }] },
 ];
 const evidence = [
   { v: '19 h → 1.4 h', l: 'median from opening to main, merged engineer pull requests in the mobile app: 17 on Dec 18–21, 21 on Dec 22–23' },
@@ -93,11 +120,12 @@ const risks = [
   { h: 'One user behind two roles', p: 'On one machine the engineer now runs under its own OS account without merge keys, and the reviewer key lives under a separate user. The second machine is not moved yet: there a compromised engineer could still read the lead key.' },
   { h: 'Judgement lives in a script', p: 'Rulesets on both repositories enforce the structure (who writes to main, no force-push, green CI for people). Review on the exact commit, risky paths and my approval are still checked by the landing script, because promoting a batch is a push, not a pull request merge. For the same reason the lead agent App bypasses required checks; promote checks the green batch run and a job on my own runner itself.' },
   { h: 'Red main', p: 'While main is red, no shift starts and the reason is logged once. What should happen after an hour is still my open decision. The fast path tests each change alone, so two green changes can still break main together; one such case switches it off.' },
+  { h: 'Landing takeover', p: 'If the machine that leads landing goes silent, the other should take over after 5 minutes. This works in tests; no real outage has proven it yet. A machine that falls asleep in the middle of a landing can wake up next to the new leader: that costs an extra CI run, and main still moves only to a commit with green CI.' },
   { h: 'Cost and focus', p: 'A merged engineer pull request costs about twice a plain Claude thread, and half the merged work went into the system itself. Engineers often wait for tasks.' },
   { h: 'Screen grading', p: 'On 13 past screens with a known defect the judge named 11; it wrongly returned 1–2 of 17 good ones. In live use since Dec 22 it has graded one screen. Most others had nothing to compare and went to me or on the reviewer\'s approval. I check the first 10 myself and decide on Dec 29.' },
 ];
 const faq = [
-  { q: 'What happens when GitHub or a machine is down?', a: 'Leases expire and tasks return to the queue; machines never talk to each other, so one going down only slows the queue. Shifts and CI run on whichever machine is on. Landing runs on one machine every 10 minutes; if it is off, the other lands at fixed hours.' },
+  { q: 'What happens when GitHub or a machine is down?', a: 'Leases expire and tasks return to the queue; machines never talk to each other, so one going down only slows the queue. Shifts, reviews and CI run on whichever machine is on. Landing is led by one machine; if it is silent for 5 minutes, the other takes over.' },
   { q: 'Which guarantees does the design rely on?', a: 'GitHub as the single record, the App identity on each review, and a full CI run before main moves.' },
   { q: 'What did you design and what did agents write?', a: 'I designed the roles, the gates and the risk model and approved every architecture version. Agents wrote most of the code and tests under those gates.' },
   { q: 'Can you show the code?', a: 'The order, the pull request and the log on this page are copied from the private repositories. In a call I share the screen and walk through the landing script and one real task from order to main.' },
@@ -116,7 +144,7 @@ const gates: { gate: string; who: string; checks: string; fail: string }[] = [
 ];
 const logs = [
   { h: 'Task log', p: 'Every take, report, release and landing decision is a comment on the task in GitHub. The state of a task is computed from it, not stored.' },
-  { h: 'Node log', p: 'Orders, clock starts and manual actions per machine. One minute timer, so the system wakes even if I am silent for a day.' },
+  { h: 'Node log', p: 'Orders, clock starts and manual actions per machine. A one-minute timer, so the system wakes even if I am silent for a day. Each machine also keeps one heartbeat line there.' },
   { h: 'Agent run log', p: 'Each agent session is streamed to a file. One command lists the slowest steps; on failure they go into the task log.' },
   { h: 'Morning summary', p: 'At 07:00, by the clock, a script folds the last 24 hours into one line (delivered, not delivered, waiting for me) and up to three action items. My manual actions per task are counted: the goal is zero.' },
   { h: 'Phone view', p: 'Every 10 minutes a script writes one JSON file for a phone widget: when the next shift starts and how many tasks are ready, what is delivered, in progress or needs me, which machines and CI runners are up, and their load. No model in the path.' },
@@ -206,7 +234,7 @@ const patterns = [
     <div class="diagram-scroll" tabindex="0" role="region" aria-label="Architecture diagram, scrolls sideways on small screens">
       <svg class="diagram" viewBox="0 0 852 470" role="img" aria-labelledby="arch-title arch-desc">
         <title id="arch-title">System context: me, lead agent, GitHub, two machines, product CI</title>
-        <desc id="arch-desc">I give goals to the lead agent and approve risky changes in GitHub. The lead agent fills the queue, merges approved pull requests and promotes green batches. Two machines take tasks from GitHub and return pull requests; each starts shifts on its own when there is work. The reviewer agent reviews every medium and large pull request. CI runs on a batch branch before main moves.</desc>
+        <desc id="arch-desc">I give goals to the lead agent and approve risky changes in GitHub. The lead agent fills the queue, merges approved pull requests and promotes green batches. Two machines take tasks from GitHub and return pull requests; each starts shifts on its own when there is work and keeps a heartbeat in GitHub. The reviewer agent reviews every medium and large pull request. CI runs on a batch branch before main moves.</desc>
         <defs>
           <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah"></path></marker>
         </defs>
@@ -233,6 +261,51 @@ const patterns = [
         <g class="box box-node"><rect x="608" y="190" width="220" height="120" rx="10"></rect><use href="#i-robot" x="622" y="206" width="32" height="32"></use><text x="664" y="218"><tspan class="b">Reviewer agent</tspan><tspan x="664" dy="22">fresh context</tspan><tspan x="664" dy="20">every M and L PR</tspan><tspan x="664" dy="20">own identity</tspan></text></g>
         <g class="box box-me"><rect x="326" y="376" width="200" height="64" rx="10"></rect><use href="#i-check" x="342" y="392" width="32" height="32"></use><text x="386" y="404"><tspan class="b">Product</tspan><tspan x="386" dy="20">main, users</tspan></text></g>
       </svg>
+    </div>
+    <div data-failover>
+      <h3>When a machine goes off</h3>
+      <p class="muted">There is no central dispatcher. Each machine updates its own heartbeat in GitHub every 1–2 minutes and decides from the log what to do. Shifts run on every machine that is on; landing is led by the first machine in the list that is alive.</p>
+      <div class="fo-row" role="group" aria-label="Failover scenarios" hidden>
+        {failover.map((f, i) => (<button type="button" class="pill" aria-controls={`fo-${i}`} aria-pressed="false">{f.name}</button>))}
+      </div>
+      {failover.map((f, i) => (
+        <div class="fo" id={`fo-${i}`}>
+          <p><strong>{f.name}.</strong> {f.say}</p>
+          <div class="diagram-scroll" tabindex="0" role="region" aria-label={`Timeline: ${f.name}, scrolls sideways on small screens`}>
+            <svg class="diagram fo-svg" viewBox="0 0 852 306" role="img" aria-label={`${f.name}: ${f.say}`}>
+              {[0, 1].map((n) => (
+                <g>
+                  <rect class="fo-lane" x="0" y={fy(n, 0) - 10} width="852" height="118" rx="8"></rect>
+                  <text class="b" x="12" y={fy(n, 0) + 12}>{`Machine ${'AB'[n]}`}</text>
+                  {[1, 2].map((row) => <text x="12" y={fy(n, row) + 18}>{rowName[row]}</text>)}
+                </g>
+              ))}
+              {f.events.map(([m]) => <line class="fo-event" x1={fx(m)} x2={fx(m)} y1="26" y2="280"></line>)}
+              {f.bars.map(([n, row, a, b, label, kind]) =>
+                row === 0
+                  ? beats(a, b).map((m) => <circle class="fo-beat" cx={fx(m)} cy={fy(n, 0) + 8} r="3.4"></circle>)
+                  : (
+                    <g>
+                      <rect class={kind ? 'fo-wait' : `fo-bar-${row}`} x={fx(a)} y={fy(n, row)} width={fx(b) - fx(a) - 2} height="28" rx="5"></rect>
+                      {label && <text class={kind ? undefined : `fo-label-${row}`} x={fx(a) + 9} y={fy(n, row) + 19}>{label}</text>}
+                    </g>
+                  ))}
+              {f.events.map(([m, l], j) => {
+                const left = j === 0 && f.events[1] !== undefined && f.events[1][0] - m < 8;
+                return <text class="b" x={fx(m) + (left ? -5 : 0)} y="18" text-anchor={left ? 'end' : 'start'}>{l}</text>;
+              })}
+              {[0, 10, 20, 30, 40].map((m) => <text x={fx(m)} y="300" text-anchor={m === 40 ? 'end' : 'middle'}>{`${m} min`}</text>)}
+            </svg>
+          </div>
+        </div>
+      ))}
+      <p class="muted small">Dots are heartbeats; dashed boxes are waiting. The 5-minute silence and the 20-minute lease are the real limits; the lengths of tasks are examples. The takeover of landing is new (Dec 23) and so far proven only in tests, not by a real outage. The 20-minute limit for a started review is confirmed on one of the two machines.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Who does what in each scenario, scrolls sideways on small screens">
+        <table class="gates">
+          <thead><tr><th scope="col">Scenario</th><th scope="col">Shifts</th><th scope="col">Triage and landing</th><th scope="col">Reviews</th><th scope="col">Engine CI</th></tr></thead>
+          <tbody>{failover.map((f) => (<tr><th scope="row">{f.name}</th><td>{f.shifts}</td><td>{f.landing}</td><td>{f.reviews}</td><td>{f.ci}</td></tr>))}</tbody>
+        </table>
+      </div>
     </div>
     <h3>The loop around every task</h3>
     <p class="muted">I set the goal. The system slices it, checks the contract, does the work, lands it, and turns its own failures and my review notes into new tasks.</p>
@@ -497,7 +570,7 @@ const patterns = [
     <ul class="facts">
       {costs.map((f) => (<li><span class="fv">{f.v}</span><span class="fl">{f.l}</span></li>))}
     </ul>
-    <p class="muted">Not claimed: that this beats plain Claude. A comparison on the same tasks is only starting; until it ends, the numbers above are all I claim. Counts are from GitHub on Dec 23; costs are estimates at API list prices.</p>
+    <p class="muted">Not claimed: that this beats plain Claude. A comparison on the same tasks is only starting; until it ends, the numbers above are all I claim. Counts are from GitHub on the morning of Dec 23; costs are estimates at API list prices.</p>
   </section>
 
   <!-- 8 · Risks and questions -->
@@ -609,6 +682,20 @@ const patterns = [
     flow.classList.add('enhanced');
     show(0);
     render();
+  }
+
+  const fo = document.querySelector<HTMLElement>('[data-failover]');
+  if (fo) {
+    const views = [...fo.querySelectorAll<HTMLElement>('.fo')];
+    const row = fo.querySelector<HTMLElement>('.fo-row')!;
+    const btns = [...row.querySelectorAll<HTMLButtonElement>('button')];
+    const pickFo = (i: number) => {
+      views.forEach((v, j) => (v.hidden = j !== i));
+      btns.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    };
+    btns.forEach((b, i) => b.addEventListener('click', () => pickFo(i)));
+    row.hidden = false;
+    pickFo(1);
   }
 
   const vs = document.querySelector<HTMLElement>('[data-versions]');
@@ -1280,6 +1367,16 @@ const patterns = [
   .toc { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin-top: 1rem; font-size: 0.9rem; }
   .sample { margin: 0; padding: 0.75rem; overflow-x: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: 0.8rem; line-height: 1.45; white-space: pre; }
   .log-card { margin-top: 0.75rem; }
+  .fo-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+  .fo-row[hidden], .fo[hidden] { display: none; }
+  .fo-lane { fill: var(--surface); }
+  .fo-bar-1 { fill: var(--agent-bg); stroke: var(--agent-fg); stroke-width: 1.5; }
+  .fo-bar-2 { fill: var(--ok-bg); stroke: var(--ok-fg); stroke-width: 1.5; }
+  .fo-svg .fo-label-1 { fill: var(--agent-fg); }
+  .fo-svg .fo-label-2 { fill: var(--ok-fg); }
+  .fo-wait { fill: var(--bg); stroke: var(--me-line); stroke-width: 1.5; stroke-dasharray: 4 4; }
+  .fo-beat { fill: var(--ok-fg); }
+  .fo-event { stroke: var(--stop-fg); stroke-width: 1.5; }
   .gates { margin-top: 1rem; }
   .connect-steps { margin: 0.5rem 0 1rem; padding-left: 1.25rem; }
   .connect-steps li { margin: 0.3rem 0; }

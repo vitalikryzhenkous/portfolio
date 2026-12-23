@@ -1,4 +1,4 @@
-# CURRENT_STATE — site-v4.2 (How I work: results and cost, engine arch v42)
+# CURRENT_STATE — site-v4.2 (How I work: results and cost, engine arch v45)
 
 Task (owner, 2026-12-23): show the engine changes, metrics and results as of 2026-12-23 (comparison by GitHub, 09:30 UTC, from the owner's research chat). Draft PR: owner picks what stays.
 
@@ -10,7 +10,11 @@ Task (owner, 2026-12-23): show the engine changes, metrics and results as of 202
 - Evidence and a new "What it costs" block, with the honest minuses; no claim of beating plain Claude.
 - History v6, risks, FAQ, rights matrix, gates, patterns, diagram labels.
 
+- Failover (v44, from the owner's argo balancer page): "When a machine goes off" in section 2, six timelines with a switch (all six listed without JS) and a who-does-what table; steps, logs, FAQ, history and a new risk updated. Takeover of landing is marked as proven only in tests.
+- My boundary per v45: merge rules, database schema, data, access rights, new packages, CI. Architecture versions: 45.
+
 ## Left
+- After a real outage of machine A: drop the "proven only in tests" note and the "Landing takeover" risk.
 - Owner: choose what to show, merge, publish root-site for llms.txt.
 - Screen grading verdict on Dec 29; same-task comparison with plain Claude.
 
