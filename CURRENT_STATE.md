@@ -1,3 +1,19 @@
+# CURRENT_STATE — site-v4.2 (How I work: results and cost, engine arch v42)
+
+Task (owner, 2026-12-23): show the engine changes, metrics and results as of 2026-12-23 (comparison by GitHub, 09:30 UTC, from the owner's research chat). Draft PR: owner picks what stays.
+
+## Done in this PR
+- Hero: median engineer PR → main 19 h → 1.4 h, red CI on main 1 of 97 since Dec 14 (was 9 of 44), 42 architecture versions.
+- Lead agent merges code, screens and thread PRs after green CI + reviewer approval (v34–v36, v42); fast path; triage every 10 min (v31, v40); screen grading from frames (v37, v41); engineer under its own OS account on one machine (v35); second-opinion model removed (v33).
+- Evidence and a new "What it costs" block, with the honest minuses; no claim of beating plain Claude.
+- History v6, risks, FAQ, rights matrix, gates, patterns, diagram labels.
+
+## Left
+- Owner: choose what to show, merge, publish root-site for llms.txt.
+- Screen grading verdict on Dec 29; same-task comparison with plain Claude.
+
+---
+
 # CURRENT_STATE — site-v4.1 (How I work brought to engine arch v30)
 
 Task (owner, 2026-12-21): bring How I work in line with the changes to the machines and the engine logic since v4 (engine arch v20 → v30).
