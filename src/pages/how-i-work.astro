@@ -49,13 +49,13 @@ const failover: { name: string; say: string; events: [number, string][]; bars: B
     shifts: 'A and B', landing: 'A', reviews: 'A and B', ci: 'A and B' },
   { name: 'A goes off', say: 'After 5 minutes of silence B leads landing. Task 1 starts again on B once its lease runs out.', events: [[2, 'A goes off'], [7, 'B leads landing'], [22, 'lease of task 1 ends']],
     bars: [[0, 0, 0, 2], [0, 1, 0, 2, ''], [0, 1, 2, 22, 'task 1 waits, up to 20 min', 'w'], [0, 2, 0, 2, ''], [1, 0, 0, 40], [1, 1, 0, 24, 'task 2'], [1, 1, 25, 40, 'task 1 again'], [1, 2, 2, 7, '', 'w'], [1, 2, 7, 40, 'triage and landing on B']],
-    shifts: 'B', landing: 'B, after 5 min', reviews: 'B; one started on A waits up to 20 min', ci: 'B' },
+    shifts: 'B', landing: 'B, after 5 min', reviews: 'B; one started on A is freed after 20 min, then queues', ci: 'B' },
   { name: 'A comes back', say: 'A takes tasks at once, but leads landing only after B has finished the one it started.', events: [[8, 'A is back'], [17, 'B finishes its landing']],
     bars: [[0, 0, 8, 40], [0, 1, 9, 40, 'task 3'], [0, 2, 8, 17, 'waits for B', 'w'], [0, 2, 17, 40, 'triage and landing on A'], [1, 0, 0, 40], [1, 1, 0, 40, 'task 2'], [1, 2, 0, 17, 'landing already started']],
     shifts: 'A and B', landing: 'A, after B finishes', reviews: 'A and B', ci: 'A and B' },
   { name: 'B goes off', say: 'This happens most evenings. Landing does not stop; A also finishes the task B left.', events: [[2, 'B goes off'], [22, 'lease of task 2 ends']],
     bars: [[0, 0, 0, 40], [0, 1, 0, 23, 'task 1'], [0, 1, 24, 40, 'task 2 again'], [0, 2, 0, 40, 'triage and landing every 10 min'], [1, 0, 0, 2], [1, 1, 0, 2, ''], [1, 1, 2, 22, 'task 2 waits, up to 20 min', 'w']],
-    shifts: 'A', landing: 'A, no pause', reviews: 'A; one started on B waits up to 20 min', ci: 'A' },
+    shifts: 'A', landing: 'A, no pause', reviews: 'A; one started on B is freed after 20 min, then queues', ci: 'A' },
   { name: 'A is overloaded', say: 'A finishes the shift it is on and takes no new one. The next tasks go to B.', events: [[6, 'CPU at 90% or temp disk full']],
     bars: [[0, 0, 0, 40], [0, 1, 0, 16, 'task 1, end of shift'], [0, 1, 16, 40, 'takes no new shift', 'w'], [0, 2, 0, 40, 'triage and landing every 10 min'], [1, 0, 0, 40], [1, 1, 0, 12, 'task 2'], [1, 1, 13, 27, 'task 3'], [1, 1, 28, 40, 'task 4']],
     shifts: 'B; A ends its own', landing: 'A', reviews: 'A and B', ci: 'A and B' },
@@ -120,7 +120,7 @@ const risks = [
   { h: 'One user behind two roles', p: 'On one machine the engineer now runs under its own OS account without merge keys, and the reviewer key lives under a separate user. The second machine is not moved yet: there a compromised engineer could still read the lead key.' },
   { h: 'Judgement lives in a script', p: 'Rulesets on both repositories enforce the structure (who writes to main, no force-push, green CI for people). Review on the exact commit, risky paths and my approval are still checked by the landing script, because promoting a batch is a push, not a pull request merge. For the same reason the lead agent App bypasses required checks; promote checks the green batch run and a job on my own runner itself.' },
   { h: 'Red main', p: 'While main is red, no shift starts and the reason is logged once. What should happen after an hour is still my open decision. The fast path tests each change alone, so two green changes can still break main together; one such case switches it off.' },
-  { h: 'Landing takeover', p: 'If the machine that leads landing goes silent, the other should take over after 5 minutes. This works in tests; no real outage has proven it yet. A machine that falls asleep in the middle of a landing can wake up next to the new leader: that costs an extra CI run, and main still moves only to a commit with green CI.' },
+  { h: 'Landing takeover', p: 'If the machine that leads landing goes silent for 5 minutes, the other takes over. This worked on the live machines on Dec 23 with the lead agent stopped; a real power-off is not tested yet. The test also found a bug: if a machine goes silent in the middle of a landing, the new leader cancels its CI run, and the old one reads that as a red check and can send back a good pull request. No work was lost, because that change had already been merged. The fix is written but not merged yet. Main still moves only to a commit with green CI.' },
   { h: 'Cost and focus', p: 'A merged engineer pull request costs about twice a plain Claude thread, and half the merged work went into the system itself. Engineers often wait for tasks.' },
   { h: 'Screen grading', p: 'On 13 past screens with a known defect the judge named 11; it wrongly returned 1–2 of 17 good ones. In live use since Dec 22 it has graded one screen. Most others had nothing to compare and went to me or on the reviewer\'s approval. I check the first 10 myself and decide on Dec 29.' },
 ];
@@ -299,7 +299,7 @@ const patterns = [
           </div>
         </div>
       ))}
-      <p class="muted small">Dots are heartbeats; dashed boxes are waiting. The 5-minute silence and the 20-minute lease are the real limits; the lengths of tasks are examples. The takeover of landing is new (Dec 23) and so far proven only in tests, not by a real outage. The 20-minute limit for a started review is confirmed on one of the two machines.</p>
+      <p class="muted small">Dots are heartbeats; dashed boxes are waiting. The 5-minute silence and the 20-minute lease are the real limits; the lengths of tasks are examples. The takeover of landing was tried on the live machines on Dec 23: the lead agent on A was stopped for 20 minutes, B took over landing, and A led again after it came back. The machine itself was not powered off. An interrupted review is freed after 20 minutes, but can wait longer if the reviewer is busy; in this test it did.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Who does what in each scenario, scrolls sideways on small screens">
         <table class="gates">
           <thead><tr><th scope="col">Scenario</th><th scope="col">Shifts</th><th scope="col">Triage and landing</th><th scope="col">Reviews</th><th scope="col">Engine CI</th></tr></thead>
