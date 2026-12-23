@@ -3,7 +3,9 @@
 Task (owner, 2026-12-23): show the engine changes, metrics and results as of 2026-12-23 (comparison by GitHub, 09:30 UTC, from the owner's research chat). Draft PR: owner picks what stays.
 
 ## Done in this PR
-- Hero: median engineer PR → main 19 h → 1.4 h, red CI on main 1 of 97 since Dec 14 (was 9 of 44), 42 architecture versions.
+- Recheck at 10:25 UTC against GitHub and argo main (after PR #222): hero is median engineer PR → main 19 h → 1.4 h, 11 of 21 merged by the lead agent (was 2 of 39), 42 architecture versions.
+- Recheck fixes: only one screen has been graded so far (not "1 of 10 passed"); red main 1 of 100 without the old baseline (all 9 red runs fell within about two hours on Dec 10); scheduled promote 0 of 8 → 5 of 6; queue limit is per project; engineer tools described as "none for the web or GitHub".
+- Not recounted (from the research chat): cost per PR, 174 of 334, 21 of 94, reviewer 10 vs 8 of 12.
 - Lead agent merges code, screens and thread PRs after green CI + reviewer approval (v34–v36, v42); fast path; triage every 10 min (v31, v40); screen grading from frames (v37, v41); engineer under its own OS account on one machine (v35); second-opinion model removed (v33).
 - Evidence and a new "What it costs" block, with the honest minuses; no claim of beating plain Claude.
 - History v6, risks, FAQ, rights matrix, gates, patterns, diagram labels.
