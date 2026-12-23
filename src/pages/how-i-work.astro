@@ -6,13 +6,27 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const hero = [
   { value: '19 h → 1.4 h', label: 'median from opening to main for merged engineer pull requests in the mobile app (Dec 18–21 vs Dec 22–23)' },
   { value: '11 of 21', label: 'engineer pull requests merged by the lead agent on Dec 22–23, against 2 of 39 on Dec 14–17' },
-  { value: '45', label: 'architecture versions, each a reviewed pull request with a rollback line' },
+  { value: '47', label: 'architecture versions, each a reviewed pull request with a rollback line' },
 ];
 const constraints = [
   { h: 'One person', p: 'I am the only human. Any step that waits for me is the bottleneck, so the design spends my attention only on risk.' },
   { h: 'Agents are not trusted by default', p: 'A model can skip a step, grade its own work or say "done" without proof. Every claim must be backed by a diff, a check or a log line.' },
   { h: 'Home hardware', p: 'Two worker machines and a laptop, joined by a private network. One runs in the daytime only, the other is sometimes off at night; work must go on with whichever is on. No cloud orchestrator, no shared state between machines except GitHub.' },
   { h: 'Real product', p: 'The first customer is a mobile app my family uses at night. A wrong number at 3 a.m. is worse than no number.' },
+];
+// Plain Claude vs the engine. Numbers repeat the evidence and cost sections; keep them the same.
+const versus: { what: string; plain: string; engine: string; better: 'Engine' | 'Plain Claude' }[] = [
+  { what: 'Keeping work moving', plain: 'I start every thread and come back to it.', engine: 'A ready task starts within about 10 minutes on any machine that is on and has a free slot, also when I am away.', better: 'Engine' },
+  { what: 'Checking the result', plain: 'The session that wrote the code says it is done; the rest is on me.', engine: 'Full CI, and for medium, large or sensitive changes a second agent with a fresh context. It sent back 21 of 94 pull requests for a real defect.', better: 'Engine' },
+  { what: 'Finding out why', plain: 'The reasoning stays in a chat.', engine: 'Order, proof, verdict and merge decision are recorded on the task in GitHub.', better: 'Engine' },
+  { what: 'Price of a merged change', plain: '~$3 (estimate at API prices).', engine: '~$5–6 (estimate at API prices).', better: 'Plain Claude' },
+  { what: 'Start and upkeep', plain: 'Open a chat and ask. Nothing to maintain.', engine: 'A task contract, two machines and the engine itself: 174 of 334 merged pull requests since Dec 14 went into the system, not the product.', better: 'Plain Claude' },
+];
+// My role around the engine: what needs me before and after, and what runs in between.
+const role: { h: string; who: 'me' | 'script'; chip: string; items: string[]; limit: string }[] = [
+  { h: 'Before: make it clear', who: 'me', chip: 'Me', items: ['Set the goal and name the risk', 'Agree the spec: short for a small task, full for large or UI work', 'Approve the acceptance criteria before work starts'], limit: 'Vague requirements. A task without "Done when" does not enter the queue.' },
+  { h: 'Between: runs without me', who: 'script', chip: 'Scripts and agents', items: ['An engineer agent writes the code and the proof for each criterion', 'Checks, an independent review by size and risk, full CI', 'Ready changes merge; failed ones go back to the queue'], limit: 'Work sent back by review or CI, and a machine that goes off.' },
+  { h: 'After: decide on risk', who: 'me', chip: 'Me', items: ['Approve risky changes: database schema, data, access, merge rules', 'Look at the result in the product', 'Turn what I noticed into new tasks'], limit: 'My time. So only risky changes wait for me.' },
 ];
 const decisions = [
   {
@@ -72,7 +86,7 @@ const steps: { title: string; who: Who; chip: string; icon: string; what: string
   { title: 'Order', who: 'me', chip: 'Me', icon: 'me', what: 'I state the goal and the risk. A lead agent cuts it into tasks with "done when" criteria and file lists.', stop: 'A task without "done when" and files is not accepted into the queue.' },
   { title: 'Queue', who: 'script', chip: 'Script', icon: 'clock', what: 'Every 10 minutes an on-duty script on each machine that is on starts a shift, but only if a task is ready and CI on main is green. The shift takes a free task with a 20-minute lease it must renew.', stop: 'Red main or too many unaccepted changes in flight (a limit per project): no shift, one line with the reason. A machine at 90% CPU takes no new shift. An expired lease returns the task.' },
   { title: 'Engineer', who: 'agent', chip: 'AI agent', icon: 'robot', what: 'One Claude Code session, one task, six tools, none of them for the web or GitHub. It writes code and a "criterion → proof" block.', stop: 'Budget in minutes per task size. A red check gets one fix round in the same lease. An empty diff becomes a question, not a guess.' },
-  { title: 'Exit checks', who: 'script', chip: 'Script', icon: 'check', what: 'Format auto-fix, checks on the touched files, forbidden paths. A diff guard flags skipped tests, removed assertions and files outside the task. Then a pull request.', stop: 'Red check or a forbidden path stops the task, reason in the log. Two attempts.' },
+  { title: 'Exit checks', who: 'script', chip: 'Script', icon: 'check', what: 'Format auto-fix, checks on the touched files, forbidden paths. Then a pull request.', stop: 'Red check or a forbidden path stops the task, reason in the log. Two attempts.' },
   { title: 'Reviewer', who: 'agent', chip: 'AI agent', icon: 'robot', what: 'A second agent with a fresh context reads every pull request of size M and L, reviewer paths and gaps in the proof, on the exact commit.', stop: 'Its verdict counts only from its own identity and only for that commit.' },
   { title: 'Landing', who: 'script', chip: 'Script', icon: 'check', what: 'Every 10 minutes, on the first machine that is alive, a triage pass sends back red CI and requested changes. A ready pull request with no screen and no risk goes straight to main on its own green CI; the rest are batched on a throw-away branch and the full CI runs once.', stop: 'Red batch: bisect, the guilty change goes back to the queue, the rest continue.' },
   { title: 'Promote', who: 'agent', chip: 'Lead agent', icon: 'robot', what: 'The lead agent moves main to the green batch. Screens are compared before and after the change, and graded, before they enter a batch.', stop: 'Risky pull requests wait for my Approve on the exact commit; the batch does not wait for them.' },
@@ -100,7 +114,7 @@ const versions = [
   { id: 'v3', when: 'Nov 26', name: 'v3 · Standalone engine', does: 'Installs into a repository; roles as data; permissions per role.', limit: '6–8 manual actions per task on a second project; I merged everything.', next: 'Move merging off me.', tiles: [{ v: '8 of 13', l: 'build phases' }, { v: '19', l: 'failures logged' }, { v: '6–8', l: 'manual actions per task' }] },
   { id: 'v4', when: 'Dec 14', name: 'v4 · Lead agent and landing', does: 'Lead agent between me and the system; batch landing with full CI and bisect; role identities; risk by path.', limit: 'A shift ran once a day or when I said so, so ready tasks waited for the evening. Only I knew that main was red. GitHub refused the lead agent\'s promote under required checks, so I merged by hand.', next: 'Shifts start when there is work, on any machine.', tiles: [{ v: '73', l: 'pull requests merged in 4 days' }, { v: '20', l: 'architecture versions' }, { v: '~7M', l: 'tokens per merged pull request (to cut)' }] },
   { id: 'v5', when: 'Dec 19', name: 'v5 · On duty, on any machine', does: 'An on-duty script starts a shift within 10 minutes of an order on every machine that is on; two machines run two shifts and the lease splits the tasks. Branch rules on both repositories. A morning summary and a phone view with no model in the path.', limit: 'Work was fast, landing was not: a ready pull request without a screen waited 14.2 h for main (median), and I merged most of them by hand.', next: 'Let the lead agent merge, and keep only the merge rules for me.', tiles: [{ v: '≤ 10 min', l: 'from order to shift start, by design' }, { v: '30', l: 'architecture versions' }, { v: '2 of 2', l: 'repositories with branch rules' }] },
-  { id: 'v6', when: 'Dec 22 → now', name: 'v6 · The lead agent merges', does: 'Triage every 10 minutes; a fast path to main for ready pull requests without a screen or risk; pull requests from my own Claude threads go through the same gates; screens graded from before-and-after frames; the engineer under its own OS account; landing moves to the other machine when the first goes silent; the second-opinion model removed after it failed its own test.', limit: 'Engineers often sit without tasks. Only one screen has been graded so far, so that part is unproven. The second machine still runs the engineer under the shared account.', next: 'A same-task comparison against plain Claude, before any claim that the system is better.', tiles: [{ v: '19 h → 1.4 h', l: 'median from engineer PR to main' }, { v: '11 of 21', l: 'engineer PRs merged by the lead agent' }, { v: '45', l: 'architecture versions' }] },
+  { id: 'v6', when: 'Dec 22 → now', name: 'v6 · The lead agent merges', does: 'Triage every 10 minutes; a fast path to main for ready pull requests without a screen or risk; pull requests from my own Claude threads go through the same gates; screens graded from before-and-after frames; the engineer under its own OS account; landing moves to the other machine when the first goes silent; the second-opinion model removed after it failed its own test.', limit: 'Engineers often sit without tasks. Only one screen has been graded so far, so that part is unproven. The second machine still runs the engineer under the shared account.', next: 'A same-task comparison against plain Claude, before any claim that the system is better.', tiles: [{ v: '19 h → 1.4 h', l: 'median from engineer PR to main' }, { v: '11 of 21', l: 'engineer PRs merged by the lead agent' }, { v: '47', l: 'architecture versions' }] },
 ];
 const evidence = [
   { v: '19 h → 1.4 h', l: 'median from opening to main, merged engineer pull requests in the mobile app: 17 on Dec 18–21, 21 on Dec 22–23' },
@@ -136,11 +150,10 @@ const gates: { gate: string; who: string; checks: string; fail: string }[] = [
   { gate: 'Order', who: 'Script at queue time', checks: 'Size label, "Done when" (best as a command), "Files", dependencies, risk as a label, an approved variant for UI work.', fail: 'Not queued; the reason goes back to the task.' },
   { gate: 'Engineer', who: 'AI agent', checks: 'Writes one "criterion → proof" line per "Done when" item, and what is left undone.', fail: 'An empty diff becomes a question, not a guess.' },
   { gate: 'Exit checks', who: 'Script', checks: 'Format fix, checks on touched files, forbidden paths.', fail: 'One fix round in the same lease, then the task stops, reason in the log; two attempts.' },
-  { gate: 'Diff guard', who: 'Script, no model', checks: 'Skipped tests, removed assertions, deleted test files, files outside "Files".', fail: 'A line in the pull request for now. Becomes a gate if it catches something CI and the reviewer missed within 20 PRs.' },
   { gate: 'Proof block', who: 'Landing script', checks: 'The block exists and has no "not proven" line.', fail: 'The pull request goes to the reviewer agent, not to me.' },
   { gate: 'Reviewer', who: 'AI agent', checks: 'Every M and L pull request, reviewer paths, a gap in the proof: verdict on the exact commit.', fail: 'Changes requested; the task returns to the queue.' },
   { gate: 'Full CI', who: 'CI on the PR or the batch', checks: 'The whole test suite: on the pull request itself for the fast path, once per batch for the rest.', fail: 'Back to the engineer; a red batch is bisected and only the guilty change goes back.' },
-  { gate: 'Screens', who: 'Engineer, then a model judge', checks: 'Screenshots before the PR; frames of the base and the head graded 1–5 before the batch.', fail: '3 or lower goes back to the engineer; with nothing to compare, the reviewer\'s approval is enough, and new screens are flagged for me to look at.' },
+  { gate: 'Screens', who: 'Engineer, then a model judge', checks: 'Screenshots before the PR; frames of the base and the head graded 1–5 before the batch.', fail: '3 or lower goes back to the engineer; with nothing to compare, the reviewer\'s approval is enough, and new screens are flagged for me to look at. A screenshot run that times out is repeated once, then the pull request goes on with an "unchecked" mark.' },
 ];
 const logs = [
   { h: 'Task log', p: 'Every take, report, release and landing decision is a comment on the task in GitHub. The state of a task is computed from it, not stored.' },
@@ -186,7 +199,7 @@ const patterns = [
   { name: 'Separate skeptical evaluator', use: 'Where it pays', how: 'The reviewer reads every M and L pull request. A cheap second opinion had a removal metric; on Dec 22 it failed it on 24 past pull requests and was removed.', why: 'Self-checking is weak, but a full harness costs many times a single run.' },
   { name: 'Merge queue with bisect', use: 'Yes', how: 'For everything outside the fast path: batch on a throw-away branch, one full CI, bisect on red (as bors or a merge queue).', why: 'One CI run per batch, and a red change never blocks the others.' },
   { name: 'Human in the loop by risk', use: 'Yes', how: 'Approve on the exact commit for risky paths, as /approve in Prow; the pull request is assigned to me until I answer.', why: 'My attention goes only where a mistake is expensive.' },
-  { name: 'Guardrails', use: 'On the diff', how: 'A script checks the diff for weakened tests and files outside the task, before the commit.', why: 'Text guardrail frameworks check what a model says; the risk here is what it changes.' },
+  { name: 'Guardrails', use: 'On paths, not on text', how: 'Forbidden and risky paths are checked by script. A second script that flagged weakened tests and files outside the task was removed on Dec 23: 30 flags on 75 deliveries, and not one pull request was sent back because of them.', why: 'The risk is what an agent changes, not what it says. A check that never changes the outcome is only noise.' },
 ];
 ---
 
@@ -214,7 +227,7 @@ const patterns = [
       {hero.map((f) => (<li><span class="fv">{f.value}</span><span class="fl">{f.label}</span></li>))}
     </ul>
     <p class="muted small">Counted from GitHub on 2026-12-23. The repositories are private; the samples on this page are copied from them, with machine names generalised.</p>
-    <nav class="toc" aria-label="On this page"><a href="#h-problem">Problem</a><a href="#h-system">System</a><a href="#h-dec">Decisions</a><a href="#done">Done</a><a href="#h-task">One task</a><a href="#h-gov">Rights</a><a href="#logs">Logs</a><a href="#patterns">Patterns</a><a href="#scale">Other products</a><a href="#h-grew">History</a><a href="#h-ev">Evidence</a><a href="#h-risk">Risks</a></nav>
+    <nav class="toc" aria-label="On this page"><a href="#h-problem">Problem</a><a href="#my-role">My role</a><a href="#why-not-claude">Why not just Claude</a><a href="#h-system">System</a><a href="#h-dec">Decisions</a><a href="#done">Done</a><a href="#h-task">One task</a><a href="#h-gov">Rights</a><a href="#logs">Logs</a><a href="#patterns">Patterns</a><a href="#scale">Other products</a><a href="#h-grew">History</a><a href="#h-ev">Evidence</a><a href="#h-risk">Risks</a></nav>
   </header>
 
   <!-- 1 · Problem -->
@@ -224,6 +237,27 @@ const patterns = [
     <div class="cards quad">
       {constraints.map((c) => (<div class="card"><p class="lab accent">{c.h}</p><p>{c.p}</p></div>))}
     </div>
+    <h3 id="my-role">My role: requirements first, risk last</h3>
+    <p class="muted">Coding is rarely the limit. The pace depends on how clear and approved the requirements are, so that is where I spend my time.</p>
+    <ol class="role-flow">
+      {role.map((r) => (
+        <li class={`role-${r.who}`}>
+          <span class={`who who-${r.who}`}>{r.chip}</span>
+          <h4>{r.h}</h4>
+          <ul>{r.items.map((i) => <li>{i}</li>)}</ul>
+          <p class="role-limit"><strong>What slows it down:</strong> {r.limit}</p>
+        </li>
+      ))}
+    </ol>
+    <h3 id="why-not-claude">Why not just Claude?</h3>
+    <p>For a one-off change, plain Claude is the better choice: cheaper and nothing to maintain. The engine is for a steady queue of tasks, where my time to start, check and merge each one is the limit.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Plain Claude and the engine compared, scrolls sideways on small screens">
+      <table class="gates">
+        <thead><tr><th scope="col">What matters</th><th scope="col">Plain Claude thread</th><th scope="col">This engine</th><th scope="col">Better here</th></tr></thead>
+        <tbody>{versus.map((v) => (<tr><th scope="row">{v.what}</th><td>{v.plain}</td><td>{v.engine}</td><td><strong>{v.better}</strong></td></tr>))}</tbody>
+      </table>
+    </div>
+    <p class="muted small">Not a verdict: the tasks behind these numbers were not the same, and a same-task comparison is only starting. Branch rules and CI alone would give a plain thread part of this; the engine adds the queue, the independent review and the landing.</p>
   </section>
 
   <!-- 2 · The system -->
@@ -918,6 +952,66 @@ const patterns = [
   .who-agent {
     background: var(--agent-bg);
     color: var(--agent-fg);
+  }
+
+  /* my role: three stages, arrows between them */
+  .role-flow {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 2rem;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.75rem;
+  }
+  .role-flow > li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 1rem;
+    background: var(--surface);
+  }
+  .role-flow > .role-me {
+    border-top-color: var(--me-line);
+  }
+  .role-flow > li + li::before {
+    content: '→' / '';
+    position: absolute;
+    left: -1.45rem;
+    top: 45%;
+    font-size: 1.2rem;
+    color: var(--muted);
+  }
+  .role-flow h4 {
+    margin: 0.6rem 0 0.3rem;
+    font-size: 1.05rem;
+  }
+  .role-flow ul {
+    margin: 0 0 1rem;
+    padding-left: 1.1rem;
+  }
+  .role-flow ul li {
+    margin-bottom: 0.35rem;
+  }
+  .role-limit {
+    margin: auto 0 0;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.9rem;
+    align-self: stretch;
+  }
+  @media (max-width: 760px) {
+    .role-flow {
+      grid-template-columns: 1fr;
+    }
+    .role-flow > li + li::before {
+      content: '↓' / '';
+      left: 50%;
+      top: -1.65rem;
+    }
   }
 
   /* runner */

@@ -59,7 +59,7 @@ It runs on an Intel i5-9500T with no GPU, inside my private network; the API bin
 - **API:** a systemd service that **refuses to bind anything but loopback**; one Ollama slot, two cloud
   slots, a short queue and 429 beyond it.
 - **Console:** a Next.js PWA in a hardened container (read-only, all capabilities dropped), reachable only
-  inside my private tailnet. API keys stay on the server; chat history stays on the device (ADR-013).
+  inside my private tailnet. Since late November it is started on demand; the API stays always on. API keys stay on the server; chat history stays on the device (ADR-013).
 
 </details>
 
@@ -79,7 +79,7 @@ Since the protocol was introduced (October 2026), every change to the model, pro
 earliest prompt versions were tuned on the dev set before that:
 
 1. **Preregister** the question, the frozen test set (by hash), the metrics and the decision rule — committed
-   *before* any run. {snap.jev.preregistrations} preregistrations so far.
+   *before* any run. {snap.jev.preregistrations} preregistrations by the November snapshot, 12 by December 2026.
 2. **Run once**, no reruns. Each run carries the hashes of config, policy, injection layer and judge.
 3. **Apply the rule as written**; post-hoc observations are labelled post-hoc and cannot flip a decision.
 4. **Write the ADR** — including negative results.
@@ -197,6 +197,11 @@ pinned down.
 the exemption, and a legitimate Japanese answer was cut. The saved answers held no such request, so no offline check
 could have caught it. It was fixed the same day and recorded as an amendment.
 
+**7 · Larger models on a GPU, not adopted (L14b, December 2026).** On a second machine with a 12 GB GPU I compared
+gemma4:12b and qwen3:14b with qwen2.5:7b in 24 blind duels on 12 frozen prompts. They won 8 of 11 and 6 of 8 decisive
+votes, each one win short of the preregistered rule, so the verdict is “not distinguishable” and 7B stayed. Limits: the
+sample is small, I am the only voter, and I could not verify every answer, so the votes measure preference, not correctness.
+
 **Known gaps, stated in the repo:** routing is not perfect — on an earlier frozen holdout the production
 prompt still let 2 of 13 sensitive cases through to a cloud route, and three internal/corporate-content patterns
 are documented misses. That is why privacy rests on several layers (rules, injection layer, guard, policy), not on
@@ -266,7 +271,7 @@ runs are excluded.
 | 014 | Arena: blind duels jev vs. “everything in Sonnet” inside the console, never on sensitive turns |
 | 015 | A hidden architecture page inside the console |
 
-Arena (ADR-014) had a preregistered window of 2026-11-04 to 2026-11-06. No result has been published yet.
+Arena (ADR-014) had a preregistered window of 2026-11-04 to 2026-11-06. As of December 2026 no result is published.
 
 </details>
 
