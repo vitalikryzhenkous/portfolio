@@ -117,7 +117,7 @@ const versions = [
   { id: 'v6', when: 'Dec 22 → now', name: 'v6 · The lead agent merges', does: 'Triage every 10 minutes; a fast path to main for ready pull requests without a screen or risk; pull requests from my own Claude threads go through the same gates; screens graded from before-and-after frames; the engineer under its own OS account; landing moves to the other machine when the first goes silent; the second-opinion model removed after it failed its own test.', limit: 'Engineers often sit without tasks. Only one screen has been graded so far, so that part is unproven. The second machine still runs the engineer under the shared account.', next: 'A same-task comparison against plain Claude, before any claim that the system is better.', tiles: [{ v: '19 h → 1.4 h', l: 'median from engineer PR to main' }, { v: '11 of 21', l: 'engineer PRs merged by the lead agent' }, { v: '47', l: 'architecture versions' }] },
 ];
 const evidence = [
-  { v: '19 h → 1.4 h', l: 'median from opening to main, merged engineer pull requests in the mobile app: 17 on Dec 18–21, 21 on Dec 22–23' },
+  { v: '19 h → 1.4 h', l: 'median from opening to main, merged engineer pull requests in the mobile app: 17 opened on Dec 18–21, 21 opened on Dec 22–23' },
   { v: '0 of 8 → 5 of 6', l: 'scheduled runs that moved the mobile app\'s main to a batch: fixed hours on Dec 19–22, then every 10 minutes when there is work' },
   { v: '1 of 100', l: 'finished CI runs after a push to the mobile app\'s main that were red since Dec 14' },
   { v: '21 of 94', l: 'pull requests the reviewer sent back for a real defect (judged from the review text, not reproduced)' },
@@ -226,7 +226,7 @@ const patterns = [
     <ul class="facts">
       {hero.map((f) => (<li><span class="fv">{f.value}</span><span class="fl">{f.label}</span></li>))}
     </ul>
-    <p class="muted small">Counted from GitHub on 2026-12-23. The repositories are private; the samples on this page are copied from them, with machine names generalised.</p>
+    <p class="muted small">Counted from GitHub on the morning of 2026-12-23, by the day a pull request was opened. The repositories are private; the samples on this page are copied from them, with machine names generalised.</p>
     <nav class="toc" aria-label="On this page"><a href="#h-problem">Problem</a><a href="#my-role">My role</a><a href="#why-not-claude">Why not just Claude</a><a href="#h-system">System</a><a href="#h-dec">Decisions</a><a href="#done">Done</a><a href="#h-task">One task</a><a href="#h-gov">Rights</a><a href="#logs">Logs</a><a href="#patterns">Patterns</a><a href="#scale">Other products</a><a href="#h-grew">History</a><a href="#h-ev">Evidence</a><a href="#h-risk">Risks</a></nav>
   </header>
 
