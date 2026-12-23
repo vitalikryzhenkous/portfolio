@@ -1,3 +1,19 @@
+# CURRENT_STATE — site-v4.3 (ready to send to an architect, engine arch v47)
+
+Task (owner, 2026-12-23): check that every page is up to date; add "why not just Claude". The landing-fix phrase is in PR #50.
+
+## Done in this PR
+- How I work: new blocks "My role" and "Why not just Claude?" in section 1; diff guard removed (engine v46); screenshot timeouts (v47); 47 architecture versions.
+- jev: GPU experiment L14b (December), console on demand, 12 preregistrations, Arena still without a result.
+- root-site: title aligned with the site; llms.txt line.
+- Checked, no change: Home, CV page; open-source counts (23 merged, 2 open) match GitHub on 2026-12-23.
+
+## Left
+- Owner: merge, then publish root-site (`scripts/publish-root-site.sh`): the live llms.txt still links to removed pages.
+- After a real power-off of machine A: drop the "not powered off" note. Screen grading verdict on Dec 29; same-task comparison with plain Claude.
+
+---
+
 # CURRENT_STATE — site-v4.2 (How I work: results and cost, engine arch v45)
 
 Task (owner, 2026-12-23): show the engine changes, metrics and results as of 2026-12-23 (comparison by GitHub, 09:30 UTC, from the owner's research chat). Draft PR: owner picks what stays.
