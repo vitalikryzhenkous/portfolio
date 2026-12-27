@@ -3,10 +3,10 @@ import Base from '../layouts/Base.astro';
 import profile from '../data/profile.json';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // Counted from GitHub on 2026-12-27 18:02 UTC, days in UTC (mobile app: PRs with head argo/*, by the day opened; CI runs on main; engine: arch-vN tags).
-// First-attempt tasks, my actions and idle time use Warsaw days; a task passes with one take and no return in its log.
+// First-attempt tasks and idle time use Warsaw days; a task passes with one take and no return in its log.
 const hero = [
-  { value: '19 h → 1.5 h', label: 'median from opening to main for merged engineer pull requests in the mobile app (17 opened on Dec 18–21, 210 on Dec 22–27)' },
-  { value: '167 of 210', label: 'of those Dec 22–27 pull requests merged by the lead agent, against 2 of 39 on Dec 14–17' },
+  { value: '10.5 h → 1.5 h', label: 'median from opening to main for merged engineer pull requests in the mobile app (56 opened on Dec 14–21, 210 on Dec 22–27)' },
+  { value: '167 of 210', label: 'of those Dec 22–27 pull requests merged by the lead agent, against 6 of 56 on Dec 14–21' },
   { value: '57', label: 'architecture versions, each a reviewed pull request with a rollback line' },
 ];
 const constraints = [
@@ -23,20 +23,20 @@ const versus: { what: string; plain: string; engine: string; better: 'Engine' | 
   { what: 'Price of a change', plain: '~$3 on its usual tasks. On the four shared tasks, about the same as the engine.', engine: '~$5–6 on its usual tasks, which are different ones.', better: 'No difference shown' },
   { what: 'Start and upkeep', plain: 'Open a chat and ask. Nothing to maintain.', engine: 'A task contract, two machines and the engine itself: 233 of 617 merged pull requests since Dec 14 went into the system, not the product.', better: 'Plain Claude' },
 ];
-// Same tasks given to both sides. Add a finished run as one more entry; the page shows every entry.
+// Same tasks given to both sides. The page shows every entry.
 const sameTasks: { when: string; size: string; rows: { what: string; plain: string; engine: string }[]; verdict: string }[] = [
   {
     when: 'Dec 23',
-    size: '4 mobile-app tasks picked by lot, each started from the same commit; the diffs were reviewed blind.',
+    size: '4 mobile-app tasks picked by lot, each started from the same commit; one run per task, each solution read blind by one reviewer.',
     rows: [
       { what: 'Acceptance criteria met', plain: '4 of 4 tasks', engine: '4 of 4 tasks' },
       { what: 'Defects found in review', plain: '0', engine: '0' },
       { what: 'Repository rules followed', plain: '4 of 4', engine: '3 of 4' },
-      { what: 'Needed a decision from me', plain: 'Not recorded', engine: '4 of 4' },
+      { what: 'Needed a decision from me', plain: 'Not compared', engine: '4 of 4' },
       { what: 'Time to a first result', plain: '12–18 min, its own review included', engine: '4–12 min, before review and landing' },
-      { what: 'Cost of the work', plain: 'About the same', engine: 'About the same' },
+      { what: 'Cost of all four first results', plain: '~$7.6, its own review included', engine: '~$6–7, one review included' },
     ],
-    verdict: 'The engine did not pass the mark set before the review: at least one more task than plain Claude delivered without me and by the rules. Four tasks are a signal, not proof. A likely reason: the rules live in the product repository, so both sides had them.',
+    verdict: 'The engine did not reach the mark set before the review, which was at least one more task than plain Claude done by the rules and without me. It was not ahead on rules or defects, and work without me was not compared. Four tasks are a signal, not proof. A likely reason: the rules live in the product repository, so both sides had them.',
   },
 ];
 // My role around the engine: what needs me before and after, and what runs in between.
@@ -68,7 +68,7 @@ const decisions = [
     alt: 'Fixed tiers by task size, or me approving everything.',
     why: 'Docs and backlog grooming merge by script. Code, screens and pull requests from my own Claude threads are merged by the lead agent after green CI and the reviewer\'s approval; a screen that can be compared with its old version also needs a frame grade of 4–5. Merge rules, database schema, data, access rights, new packages and CI need my reply, on the finished change or ahead of time on the task that names the risky files.',
     cost: 'Three path lists to maintain per project; a wrong list is a silent hole, so the list itself is a risky path.',
-    proof: 'Decision rule written in CODEOWNERS. A pull request that needs me is assigned to me, so my list is the Assigned filter in GitHub Mobile. Engineer PRs merged by the lead agent: 2 of 39 on Dec 14–17, 167 of 210 on Dec 22–27.',
+    proof: 'Decision rule written in CODEOWNERS. A pull request that needs me is assigned to me, so my list is the Assigned filter in GitHub Mobile. Engineer PRs merged by the lead agent: 6 of 56 on Dec 14–21, 167 of 210 on Dec 22–27.',
   },
 ];
 // Failover scenarios. Thresholds are from the engine (silent 5 min, lease 20 min); lengths of shifts are illustrative.
@@ -131,12 +131,11 @@ const versions = [
   { id: 'v3', when: 'Nov 26', name: 'v3 · Standalone engine', does: 'Installs into a repository; roles as data; permissions per role.', limit: '6–8 manual actions per task on a second project; I merged everything.', next: 'Move merging off me.', tiles: [{ v: '8 of 13', l: 'build phases' }, { v: '19', l: 'failures logged' }, { v: '6–8', l: 'manual actions per task' }] },
   { id: 'v4', when: 'Dec 14', name: 'v4 · Lead agent and landing', does: 'Lead agent between me and the system; batch landing with full CI and bisect; role identities; risk by path.', limit: 'A shift ran once a day or when I said so, so ready tasks waited for the evening. Only I knew that main was red. GitHub refused the lead agent\'s promote under required checks, so I merged by hand.', next: 'Shifts start when there is work, on any machine.', tiles: [{ v: '73', l: 'pull requests merged in 4 days' }, { v: '20', l: 'architecture versions' }, { v: '~7M', l: 'tokens per merged pull request (to cut)' }] },
   { id: 'v5', when: 'Dec 19', name: 'v5 · On duty, on any machine', does: 'An on-duty script starts a shift within 10 minutes of an order on every machine that is on; two machines run two shifts and the lease splits the tasks. Branch rules on both repositories. A morning summary and a phone view with no model in the path.', limit: 'Work was fast, landing was not: a ready pull request without a screen waited 14.2 h for main (median), and I merged most of them by hand.', next: 'Let the lead agent merge, and keep only the merge rules for me.', tiles: [{ v: '≤ 10 min', l: 'from order to shift start, by design' }, { v: '30', l: 'architecture versions' }, { v: '2 of 2', l: 'repositories with branch rules' }] },
-  { id: 'v6', when: 'Dec 22 → now', name: 'v6 · The lead agent merges', does: 'Triage every 10 minutes; a fast path to main for ready pull requests without a screen or risk; pull requests from my own Claude threads go through the same gates; screens graded from before-and-after frames; the engineer under its own OS account; landing moves to the other machine when the first goes silent; the second-opinion model removed after it failed its own test. Since Dec 24: changes tested on the current main, a reviewed fix for a red main lands without me, risk approved before the code, and Stop, Start and Accept from my phone.', limit: 'On four shared tasks it did no better than plain Claude. Engineers often sit without tasks. Eleven changes with screens have been graded and I have not finished checking the grades. The second machine still runs the engineer under the shared account.', next: 'A larger same-task comparison, with the pass mark written before it starts.', tiles: [{ v: '19 h → 1.5 h', l: 'median from engineer PR to main' }, { v: '167 of 210', l: 'engineer PRs merged by the lead agent' }, { v: '57', l: 'architecture versions' }] },
+  { id: 'v6', when: 'Dec 22 → now', name: 'v6 · The lead agent merges', does: 'Triage every 10 minutes; a fast path to main for ready pull requests without a screen or risk; pull requests from my own Claude threads go through the same gates; screens graded from before-and-after frames; the engineer under its own OS account; landing moves to the other machine when the first goes silent; the second-opinion model removed after it failed its own test. Since Dec 24: changes tested on the current main, a reviewed fix for a red main lands without me, risk approved before the code, and Stop, Start and Accept from my phone.', limit: 'On four shared tasks it did no better than plain Claude. Engineers often sit without tasks. Eleven changes with screens have been graded and I have not finished checking the grades. The second machine still runs the engineer under the shared account.', next: 'A larger comparison with plain Claude on real tasks, half of them done by each side.', tiles: [{ v: '10.5 h → 1.5 h', l: 'median from engineer PR to main' }, { v: '167 of 210', l: 'engineer PRs merged by the lead agent' }, { v: '57', l: 'architecture versions' }] },
 ];
 const evidence = [
-  { v: '19 h → 1.5 h', l: 'median from opening to main, merged engineer pull requests in the mobile app: 17 opened on Dec 18–21, 210 on Dec 22–27' },
-  { v: '59% → 85%', l: 'engineer tasks merged on the first attempt with nothing sent back, both repositories: 23 of 39 on Dec 23, 143 of 169 on Dec 24–27' },
-  { v: '0.6 → 0.3', l: 'merges and approvals under my login per merged pull request, all three repositories: Dec 23, then Dec 24–27. An upper bound: my own Claude threads use the same login' },
+  { v: '10.5 h → 1.5 h', l: 'median from opening to main, merged engineer pull requests in the mobile app: 56 opened on Dec 14–21, 210 on Dec 22–27' },
+  { v: '87% → 85%', l: 'engineer tasks merged on the first attempt with nothing sent back, both repositories: 48 of 55 on Dec 14–19, 143 of 169 on Dec 24–27. No gain; on Dec 20–23 it fell to 51 of 84' },
   { v: '0 of 8 → 5 of 6', l: 'scheduled runs that moved the mobile app\'s main to a batch: fixed hours on Dec 19–22, then every 10 minutes when there is work (counted on Dec 23)' },
   { v: '2 of 254', l: 'finished CI runs after a push to the mobile app\'s main that were red since Dec 14' },
   { v: '21 of 94', l: 'pull requests the reviewer sent back for a real defect by Dec 23 (judged from the review text, not reproduced)' },
@@ -145,7 +144,7 @@ const evidence = [
   { v: '257 of 259', l: 'engineer runs since Dec 23 recorded with their task and agent version' },
 ];
 const costs = [
-  { v: '~$5–6', l: 'per merged engineer pull request at API prices, against ~$3 for a pull request from a plain Claude thread; the tasks differ. On the four shared tasks the cost was about the same (counted on Dec 23)' },
+  { v: '~$5–6', l: 'per merged engineer pull request at API prices, against ~$3 for a pull request from a plain Claude thread; the tasks differ. On the four shared tasks both sides cost about the same (counted on Dec 23)' },
   { v: '233 of 617', l: 'merged pull requests since Dec 14 went into the system itself, not the product; since Dec 24 it is 22 of 210' },
   { v: '39 of 249', l: 'engineer pull requests opened on Dec 22–27 were closed without a merge' },
   { v: '45–77%', l: 'of each day on Dec 23–26, no machine had a mobile-app task in work' },
